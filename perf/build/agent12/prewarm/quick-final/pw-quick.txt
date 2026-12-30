@@ -1,0 +1,82 @@
+pw_quick.py: untimed read-out (route-only; one run per arm, no CI). Marks title=title title_end=press-start gameplay=in-level end=end; expect fp d661042fc0499120. Bands: startup [0, title), title [title, title_end), t2g [title, in-level) (includes title), gameplay [in-level, end), tail [end, exit)
+
+== C1  <workspace>\build\agent3\gameplay\runs\20261126-155419-gppw1s-native
+  status PASS; class cold+seed; gates clean=PASS, route=PASS, fp=PASS, marks=PASS, class=PASS, flush=PASS, seedfail=PASS, seedwork=PASS, warn=PASS
+  fp d661042fc0499120 (matches); bin <workspace>\build\agent3\gameplay\bin-nativepw1
+  D3D12 ready 2.553 s; first frame 9.000 s; title 251.80 s; in-level 649.92 s; end 893.68 s
+  seed: lines [('<workspace>\\build\\agent3\\gameplay\\runs\\20261126-155419-gppw1s-native\\native-pso-seed.bin', 1132)]; start {'jobs': 1132, 'threads': 3, 't': 2.53}; drain compiled=1131.00 failed=0.00 of=1132.00 elapsed_ms=274.0 stopped=False at 2.80 s (drain line); in-level 649.92 s; margin 647.12 s
+  startup line {'loaded': 0.0, 'compiled': 0.0, 'failed': 0.0, 'resident': 0.0, 'elapsed_ms': 28.0}
+  close flush: flushed on close {'library': 'done', 'hits': 2615.0, 'misses': 12.0, 'stored': 1143.0, 'saves': 1.0, 'elapsed_ms': 0.0}
+  PSO saves mutex worst - ms (no PSO saves summary); cache saves 1, with a >=50 ms frame within +-1 frame 0
+  peak_ws 3154 MB; close wm_close; recipes saved -; stale temporaries removed -
+  band        from_s     to_s   frames  fps_md  >=100       >=50   comp_frm  comp_stat    comp_ms
+  startup       0.00   251.80    11581   59.74     41        435        487          -         11
+  title       251.80   320.97     4139   60.02      0          0         32          -          1
+  t2g         251.80   649.92    15843   56.65     86        597       1434          -         36
+  gameplay    649.92   893.68     9569   44.33     32        181        688          -         23
+  tail        893.68        -       35   34.56      0          0          0          -          0
+  frames.csv compiles total 2609 over 37028 frames
+
+== C0  <workspace>\build\agent3\gameplay\runs\20261126-161014-gppw1-native
+  status PASS; class cold; gates clean=PASS, route=PASS, fp=PASS, marks=PASS, class=PASS, flush=PASS, warn=PASS
+  fp d661042fc0499120 (matches); bin <workspace>\build\agent3\gameplay\bin-nativepw1
+  D3D12 ready 1.666 s; first frame 4.000 s; title 239.55 s; in-level 637.12 s; end 880.84 s
+  seed: lines -; start -; drain - at - s (none); in-level 637.12 s; margin - s
+  startup line -
+  close flush: flushed on close {'library': 'done', 'hits': 1527.0, 'misses': 1138.0, 'stored': 1138.0, 'saves': 57.0, 'elapsed_ms': 0.0}
+  PSO saves mutex worst - ms (no PSO saves summary); cache saves 57, with a >=50 ms frame within +-1 frame 4
+  peak_ws 2962 MB; close wm_close; recipes saved 1127; stale temporaries removed -
+  band        from_s     to_s   frames  fps_md  >=100       >=50   comp_frm  comp_stat    comp_ms
+  startup       0.00   239.55    11099   59.75     56        345        495          -        250
+  title       239.55   308.71     4081   59.98      0          4         32          -         14
+  t2g         239.55   637.12    16190   55.96     69        510       1460          -        406
+  gameplay    637.12   880.84     9972   48.99     48        142        692          -        132
+  tail        880.84        -       29   31.43      0          0          0          -          0
+  frames.csv compiles total 2647 over 37290 frames
+
+== REF  <workspace>\build\agent3\gameplay\runs\20261126-141029-gp-native
+  status VOID; class cold; gates clean=PASS, route=PASS, fp=VOID, marks=PASS, class=PASS, flush=FLAG, warn=PASS
+  fp e5c874ca2b87a59d (EXPECTED d661042fc0499120); bin <workspace>\build\agent3\gameplay\bin-native
+  D3D12 ready 1.824 s; first frame 4.000 s; title 238.26 s; in-level 635.98 s; end 879.58 s
+  seed: lines -; start -; drain - at - s (none); in-level 635.98 s; margin - s
+  startup line -
+  close flush: NO LINE
+  PSO saves mutex worst - ms (no PSO saves summary); cache saves 54, with a >=50 ms frame within +-1 frame 11
+  peak_ws 3040 MB; close wm_close; recipes saved 1125; stale temporaries removed -
+  band        from_s     to_s   frames  fps_md  >=100       >=50   comp_frm  comp_stat    comp_ms
+  startup       0.00   238.26    12029   59.85     17        290        497          -        160
+  title       238.26   307.35     4145   60.00      0          0         32          -         10
+  t2g         238.26   635.98    15797   58.06     93        661       1439          -        413
+  gameplay    635.98   879.58     9651   46.02     71        250        691          -        119
+  tail        879.58        -       38   37.70      0          0          0          -          0
+  frames.csv compiles total 2627 over 37515 frames
+
+== C1 vs C0 (single runs, untimed: indicative)
+  band              >=100          >=50   compiles(frm)        fps_md
+  startup        41 vs 56    435 vs 345      487 vs 495  59.7 vs 59.8
+  title            0 vs 0        0 vs 4        32 vs 32  60.0 vs 60.0
+  t2g            86 vs 69    597 vs 510    1434 vs 1460  56.6 vs 56.0
+  gameplay       32 vs 48    181 vs 142      688 vs 692  44.3 vs 49.0
+  tail             0 vs 0        0 vs 0          0 vs 0  34.6 vs 31.4
+  D3D12 ready 2.553 vs 1.666 s; in-level 649.92 vs 637.12 s; peak_ws 3154 vs 2962 MB; save worst - vs - ms
+
+== C1 vs REF (single runs, untimed: indicative); REF is another build / fp: cross-build, indicative only
+  band              >=100          >=50   compiles(frm)        fps_md
+  startup        41 vs 17    435 vs 290      487 vs 497  59.7 vs 59.9
+  title            0 vs 0        0 vs 0        32 vs 32  60.0 vs 60.0
+  t2g            86 vs 93    597 vs 661    1434 vs 1439  56.6 vs 58.1
+  gameplay       32 vs 71    181 vs 250      688 vs 691  44.3 vs 46.0
+  tail             0 vs 0        0 vs 0          0 vs 0  34.6 vs 37.7
+  D3D12 ready 2.553 vs 1.824 s; in-level 649.92 vs 635.98 s; peak_ws 3154 vs 3040 MB; save worst - vs - ms
+
+== C0 vs REF (single runs, untimed: indicative); REF is another build / fp: cross-build, indicative only
+  band              >=100          >=50   compiles(frm)        fps_md
+  startup        56 vs 17    345 vs 290      495 vs 497  59.8 vs 59.9
+  title            0 vs 0        4 vs 0        32 vs 32  60.0 vs 60.0
+  t2g            69 vs 93    510 vs 661    1460 vs 1439  56.0 vs 58.1
+  gameplay       48 vs 71    142 vs 250      692 vs 691  49.0 vs 46.0
+  tail             0 vs 0        0 vs 0          0 vs 0  31.4 vs 37.7
+  D3D12 ready 1.666 vs 1.824 s; in-level 637.12 vs 635.98 s; peak_ws 2962 vs 3040 MB; save worst - vs - ms
+
+CAVEATS: untimed single runs (no CI; route-only wording); compiles from PSO stats are apportioned to bands (~10 s); the NVIDIA DXCache warmed by earlier runs affects every arm; a seed built from the same route is best-case coverage (D12).
+CAVEAT REF: <workspace>\build\agent3\gameplay\runs\20261126-141029-gp-native is a different build (fp e5c874ca2b87a59d, bin <workspace>\build\agent3\gameplay\bin-native); compare only shapes, not deltas.

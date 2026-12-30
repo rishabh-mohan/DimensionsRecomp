@@ -1,0 +1,39 @@
+wall,t_sidecar,game_ts,kind,detail
+15:08:09.352,1.01,,run-dir,<workspace>\build\agent3\prewarm\selftest\simruns\20261125-210000-simF
+15:08:09.355,1.01,,ctl-dir,<workspace>\build\agent3\prewarm\selftest\simruns\20261125-210000-simF\toypad-ctl
+15:08:09.356,1.01,21:00:00.000,listener,port 55702
+15:08:09.356,1.01,21:00:00.000,toypad,Toypad listener active on 127.0.0.1:55702
+15:08:09.356,1.01,21:00:00.000,toypad,Toypad: pad 2 mode 3 lit 00 00 16 (on 0 off 0 count 1 speed 16)
+15:08:09.356,1.01,21:00:00.000,prompt,batman fire 1/2: /pad 2 mode 3 lit 00 00 (05|16)/ -> pad 2 in 0.2 s
+15:08:09.357,1.01,21:00:00.000,toypad,Toypad: pad 2 mode 3 lit 00 00 05 (on 0 off 0 count 1 speed 16)
+15:08:09.620,1.27,,load,LOAD batman id=1 pad=2 index=0 path_len=0 -> hangup-ok (0.01 s) [prompt]
+15:08:09.620,1.27,,prompt-done,ok place batman 2: LOAD batman id=1 pad=2 index=0 path_len=0 -> hangup-ok (0.01 s)
+15:08:12.134,3.79,21:00:00.000,toypad,Toypad: pad 3 mode 3 lit FF 00 18 (on 0 off 0 count 1 speed 15)
+15:08:12.134,3.79,21:00:00.000,zone-t0,pad 3 lit FF 00 18 speed 15 after the prompts
+15:08:12.134,3.79,21:00:00.000,zone,step 1 pad 3 wants wyldstyle: T0 + 1 s; first command in 1.0 s
+15:08:12.134,3.79,21:00:00.000,toypad,Toypad: pad 2 mode 3 lit 00 00 16 (on 0 off 0 count 1 speed 16)
+15:08:12.134,3.79,21:00:00.000,prompt,batman fire 2/2: /pad 2 mode 3 lit 00 00 (05|16)/ -> pad 2 in 0.2 s
+15:08:12.134,3.79,21:00:00.000,zone,"prompt after T0: batman fire 2/2 -> pad 2 (zone step 1, state wait)"
+15:08:12.387,4.04,21:00:00.000,toypad,Toypad: pad 2 mode 3 lit 00 00 05 (on 0 off 0 count 1 speed 16)
+15:08:12.400,4.05,,remove,REMOVE batman pad=2 index=0 -> hangup-ok [prompt]
+15:08:12.506,4.16,,load,LOAD batman id=1 pad=2 index=0 path_len=0 -> hangup-ok (0.00 s) [prompt]
+15:08:12.506,4.16,,prompt-done,ok replace batman: REMOVE batman pad=2 index=0 -> hangup-ok; LOAD batman id=1 pad=2 index=0 path_len=0 -> hangup-ok (0.00 s)
+15:08:13.261,4.91,,zone,step 1 pad 3 plan: place wyldstyle 3
+15:08:13.276,4.93,,load,LOAD wyldstyle id=3 pad=3 index=2 path_len=0 -> hangup-ok (0.01 s) [zone]
+15:08:13.277,4.93,,zone,step 1 ok: place wyldstyle 3 -> LOAD wyldstyle id=3 pad=3 index=2 path_len=0 -> hangup-ok (0.01 s)
+15:08:13.527,5.18,21:00:00.000,toypad,Toypad: pad 1 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 15)
+15:08:13.527,5.18,21:00:00.000,zone,pad 1 cue FF 00 00 while step 1 (pad 3) was open: skipping to it
+15:08:13.527,5.18,21:00:00.000,zone,step 3 pad 1 wants batman: cue pad 1 lit FF 00 00; first command in 0.3 s
+15:08:14.033,5.68,,zone,step 3 pad 1 plan: remove batman; place batman 1
+15:08:14.053,5.70,,remove,REMOVE batman pad=2 index=0 -> hangup-ok [zone]
+15:08:14.053,5.70,,zone,step 3 ok: remove batman -> REMOVE batman pad=2 index=0 -> hangup-ok
+15:08:14.576,6.23,,load,LOAD batman id=1 pad=1 index=0 path_len=0 -> hangup-ok (0.02 s) [zone]
+15:08:14.576,6.23,,zone,step 3 ok: place batman 1 -> LOAD batman id=1 pad=1 index=0 path_len=0 -> hangup-ok (0.02 s)
+15:08:14.830,6.48,21:00:00.000,load-confirm,Toypad listener: LOAD -> pad=1 index=0 (path len 0)
+15:08:14.830,6.48,21:00:00.000,toypad,Toypad: pad 1 mode 3 lit 99 42 0E (on 0 off 0 count 1 speed 15)
+15:08:14.830,6.48,21:00:00.000,toypad,Toypad: pad 2 mode 3 lit 99 42 0E (on 0 off 0 count 1 speed 15)
+15:08:14.830,6.48,21:00:00.000,toypad,Toypad: pad 3 mode 3 lit 99 42 0E (on 0 off 0 count 1 speed 15)
+15:08:14.830,6.48,21:00:00.000,zone,step 3 pad 1 handoff (all 3 pads 99 42 0E) 0.000 s after the LOAD confirm (game_ts)
+15:08:14.830,6.48,21:00:00.000,zone-done,"all 3 pads 99 42 0E, T0 + 2.7 s"
+15:08:15.844,7.50,,end,run-game finished (summary.json)
+15:08:15.845,7.50,,result,"listener=True boot=none trigger=False placed=True load-confirms=1 then=off remove-confirms=0 prompts=batman:2/2 ctl=0 done/0 err route=0 ok/0 err zone=done zone-skips=1 alerts=0 shots=0 slots: batman pad=1 index=0, wyldstyle pad=3 index=2"

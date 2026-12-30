@@ -1,0 +1,190 @@
+[15:42:55] RUN  git-apply : git -c core.autocrlf=false apply -v --whitespace=nowarn <workspace>\build\agent16\prewarm\prewarm-phase2.diff   (cwd build\agent2\prewarm1\test\t-20261126-154255\ov)
+[15:42:55] DONE git-apply exit=0 wall_s=0.1
+[15:42:55]      Checking patch rexlego/src/gpu_native/pipeline_recipes.h...
+[15:42:55]      Checking patch rexlego/src/gpu_native/pipeline_library.h...
+[15:42:55]      Checking patch rexlego/src/gpu_native/pipeline_library.cpp...
+[15:42:55]      Checking patch rexlego/src/legodimensions_app.h...
+[15:42:55]      Checking patch rexlego-installer/package_native.py...
+[15:42:55]      Checking patch tools/gpu-aot/pso_seed_merge.py...
+[15:42:55]      Checking patch tools/gpu-aot/test_pso_seed_merge.py...
+[15:42:55]      Applied patch rexlego/src/gpu_native/pipeline_recipes.h cleanly.
+[15:42:55]      Applied patch rexlego/src/gpu_native/pipeline_library.h cleanly.
+[15:42:55]      Applied patch rexlego/src/gpu_native/pipeline_library.cpp cleanly.
+[15:42:55]      Applied patch rexlego/src/legodimensions_app.h cleanly.
+[15:42:55]      Applied patch rexlego-installer/package_native.py cleanly.
+[15:42:55]      Applied patch tools/gpu-aot/pso_seed_merge.py cleanly.
+[15:42:55]      Applied patch tools/gpu-aot/test_pso_seed_merge.py cleanly.
+[15:42:55]      post ok   rexlego/src/gpu_native/pipeline_recipes.h sha256 F442954E80177F7D6CB2369E7565A0DACBAFFBE86161B6D8BC16113FF5792FE2
+[15:42:55]      post ok   rexlego/src/gpu_native/pipeline_library.h sha256 C803B6E6A0C4B0F53AEE1F97F0F730604CCE9AD97BFA4FA8BB3031A2A428450A
+[15:42:55]      post ok   rexlego/src/gpu_native/pipeline_library.cpp sha256 98E0B05FD467E827EAAA4AD1D41A67049A39B6F969EBBD31AD79945CEA8896B9
+[15:42:55]      post ok   rexlego/src/legodimensions_app.h sha256 459DAE8C326DA4A99BE7BC8FC5EC7804C486D1DF0623FA42BF5A0A97C4C7D9DB
+[15:42:55]      post ok   rexlego-installer/package_native.py sha256 6014FA529E07A758527EBCCBBBA2324D4AE33A1D399B2931336580DF6594A6DB
+[15:42:55]      post ok   tools/gpu-aot/pso_seed_merge.py sha256 EBDF25D147675A5414194AD59E18960693F0824AFEC8C966F4AEA4CCC5517655
+[15:42:55]      post ok   tools/gpu-aot/test_pso_seed_merge.py sha256 425B7256870810A7131AC6EF05DF157D905D4A6042822F98852B89A9672299C0
+[15:42:55] PASS overlay: all 7 post-image blob ids = diff index lines
+[15:42:55] PASS overlay main.cpp = snap1 main.cpp (unchanged copy)
+[15:42:55] PASS overlay rexlego/src holds exactly the 5 overlay files
+[15:42:55] PASS overlay gates all PASS (3)
+[15:42:55] INFO post rexlego/src/gpu_native/pipeline_recipes.h = stage\b copy: True
+[15:42:55] INFO post rexlego/src/gpu_native/pipeline_library.h = stage\b copy: True
+[15:42:55] INFO post rexlego/src/gpu_native/pipeline_library.cpp = stage\b copy: True
+[15:42:55] INFO post rexlego/src/legodimensions_app.h = stage\b copy: True
+[15:42:55] INFO post rexlego-installer/package_native.py = stage\b copy: True
+[15:42:55] INFO post tools/gpu-aot/pso_seed_merge.py = stage\b copy: True
+[15:42:55] INFO post tools/gpu-aot/test_pso_seed_merge.py = stage\b copy: True
+[15:42:55] PASS derive_ccdb wrote 6 entries
+[15:42:55] PASS group a = TUs in binwork replace.txt (device/pipeline_library/shader_archive), group b = the rest
+[15:42:56] ctl python fingerprint e5c874ca2b87a59d over 271 inputs
+[15:42:56] PASS ctl fp.cmake: no binwork gen path left, own gen path x2
+[15:42:56] PASS CTL python fingerprint == native6pack e5c874ca2b87a59d
+[15:42:56] recompile --dry-run ctl group a exit 0: ['dry run: nothing compiled']
+[15:42:56] recompile --dry-run ctl group b exit 0: ['dry run: nothing compiled']
+[15:42:56] PASS ctl recompile.py --dry-run exit 0 (groups a + b)
+[15:42:56] PASS ctl include-first right after the compiler in all 6 commands
+[15:42:56] PASS ctl macro-prefix-map flag(s) in all commands
+[15:42:56] PASS ctl -fno-file-reproducible once in main/depth_resample/native_overlay_gpu, absent from device/pipeline_library/shader_archive
+[15:42:56] PASS CTL compiles all 6 from snap1
+[15:42:56] PASS ctl deps_cmd device.cpp: -M -MF, no -o/-c, order ok
+[15:42:56] PASS ctl deps_cmd pipeline_library.cpp: -M -MF, no -o/-c, order ok
+[15:42:56] PASS ctl deps_cmd shader_archive.cpp: -M -MF, no -o/-c, order ok
+[15:42:56] PASS ctl deps_cmd main.cpp: -M -MF, no -o/-c, order ok
+[15:42:56] PASS ctl deps_cmd depth_resample.cpp: -M -MF, no -o/-c, order ok
+[15:42:56] PASS ctl deps_cmd native_overlay_gpu.cpp: -M -MF, no -o/-c, order ok
+[15:42:56] relink --dry-run ctl exit 0; "replace" lines 11; tail ['PASS outputs: every output path in the command is inside build\\agent2\\prewarm1\\test\\t-20261126-154255\\ctl\\link', 'dry run: not linking']
+[15:42:56] PASS ctl relink.py --dry-run with the 11 replacements exit 0
+[15:42:57] on python fingerprint d661042fc0499120 over 271 inputs
+[15:42:57] PASS on fp.cmake: no binwork gen path left, own gen path x2
+[15:42:57] PASS ON fp d661042fc0499120 differs from e5c874ca/1616ce65/a349d529
+[15:42:57] PASS ON fp.cmake names the 3 overlay headers and no snap1 copy of them
+[15:42:57] recompile --dry-run on group a exit 0: ['dry run: nothing compiled']
+[15:42:57] recompile --dry-run on group b exit 0: ['dry run: nothing compiled']
+[15:42:57] PASS on recompile.py --dry-run exit 0 (groups a + b)
+[15:42:57] PASS on include-first right after the compiler in all 6 commands
+[15:42:57] PASS on macro-prefix-map flag(s) in all commands
+[15:42:57] PASS on -fno-file-reproducible once in main/depth_resample/native_overlay_gpu, absent from device/pipeline_library/shader_archive
+[15:42:57] PASS ON compiles main.cpp + pipeline_library.cpp from the overlay, the other 4 from snap1
+[15:42:57] PASS on deps_cmd device.cpp: -M -MF, no -o/-c, order ok
+[15:42:57] PASS on deps_cmd pipeline_library.cpp: -M -MF, no -o/-c, order ok
+[15:42:57] PASS on deps_cmd shader_archive.cpp: -M -MF, no -o/-c, order ok
+[15:42:57] PASS on deps_cmd main.cpp: -M -MF, no -o/-c, order ok
+[15:42:57] PASS on deps_cmd depth_resample.cpp: -M -MF, no -o/-c, order ok
+[15:42:57] PASS on deps_cmd native_overlay_gpu.cpp: -M -MF, no -o/-c, order ok
+[15:42:57] relink --dry-run on exit 0; "replace" lines 11; tail ['PASS outputs: every output path in the command is inside build\\agent2\\prewarm1\\test\\t-20261126-154255\\on\\link', 'dry run: not linking']
+[15:42:57] PASS on relink.py --dry-run with the 11 replacements exit 0
+[15:42:57] PASS parse_deps: 3 deps, escaped space kept
+[15:42:57] overlay files used: rexlego\src\gpu_native\pipeline_library.h, rexlego\src\legodimensions_app.h, rexlego\src\main.cpp
+[15:42:57] deps main.cpp: ctl 4, on 5, lost 0, added 1
+[15:42:57]      + <workspace>\build\agent2\snap1\dimensionsrecomp\rexlego\src\gpu_native\pipeline_library.h
+[15:42:57] PASS deps_gates synthetic "good" -> PASS
+[15:42:57] overlay files used: rexlego\src\gpu_native\pipeline_library.h, rexlego\src\legodimensions_app.h, rexlego\src\main.cpp
+[15:42:57] deps main.cpp: ctl 4, on 5, lost 0, added 1
+[15:42:57]      + <workspace>\build\agent2\snap1\dimensionsrecomp\rexlego\src\gpu_native\pipeline_library.h
+[15:42:57] PASS deps_gates synthetic "snap1 copy used" -> FAIL
+[15:42:57] overlay files used: rexlego\src\gpu_native\pipeline_library.h, rexlego\src\legodimensions_app.h, rexlego\src\main.cpp
+[15:42:57] deps main.cpp: ctl 4, on 4, lost 1, added 1 (lost: c:\sys\vector)
+[15:42:57]      + <workspace>\build\agent2\snap1\dimensionsrecomp\rexlego\src\gpu_native\pipeline_library.h
+[15:42:57] PASS deps_gates synthetic "lost a CTL header" -> FAIL
+[15:42:57] overlay files used: rexlego\src\gpu_native\pipeline_library.h, rexlego\src\legodimensions_app.h, rexlego\src\main.cpp
+[15:42:57] deps main.cpp: ctl 4, on 6, lost 0, added 2
+[15:42:57]      + <workspace>\build\agent2\snap1\dimensionsrecomp\rexlego\src\gpu_native\pipeline_library.h
+[15:42:57]      + <workspace>\build\agent2\snap1\dimensionsrecomp\rexlego\src\other.h
+[15:42:57] PASS deps_gates synthetic "foreign overlay file" -> FAIL
+[15:42:57] PASS wr() refuses build\agent2\snap1
+[15:42:57] PASS wr() refuses build\agent2\prewarm1-binX (prefix trick)
+[15:42:57] PASS listing() ignores the 3 output names
+[15:42:59] PASS git(): every call has --no-optional-locks before the subcommand and GIT_OPTIONAL_LOCKS=0 (4 calls)
+[15:42:59] PASS repo_state() x2: equal, and the DimensionsRecomp top-level listing (incl. .git mtime) unchanged
+[15:42:59] PIN  diff         ok   0973BC76E21BD02B8AD57BFE8B5B38F44712FD1AA6D81C39AC2E591136EE918C build\agent16\prewarm\prewarm-phase2.diff
+[15:42:59] PIN  seed         ok   CA83F45E44F37BB60DE16AC9617655A7B7BC5773B81CE6044CC10922D7BA4800 build\agent16\prewarm\seed\native-pso-seed.bin
+[15:42:59] PIN  recompile    ok   855BCC79148E2DA87397E035A7E06DEFCB5B2AB6400131DFA34C5FC74B2BE1BB build\agent2\recompile.py
+[15:42:59] PIN  relink       ok   F3C6EEAF332AB213D8208400A9240F1D173FC5A6417D041E34F0CA046879FB62 build\agent2\relink.py
+[15:42:59] PIN  stage        ok   D2BD1C6358FC19C1EBF160AA7EADF44F3FAE50EA64F5EC78320F463B77E40EB7 build\agent2\stage-variant.py
+[15:42:59] PIN  verifybins   ok   80FF4C5F581C4B1BC02C8E98039CBA6A62BEB4CE5F0E267885F9DA7F17C9B95E build\agent2\session3\verify-bins.py
+[15:42:59] PIN  pecheck      ok   F4368C32076AAA3EF4BD087E82A3FCA623F8D4FDCA363E2713825A52CD813E27 build\agent2\final\pe-check.py
+[15:42:59] PIN  mapcheck     ok   F8CB7B495F74D97848125B57C731953206A1766C5B576958625570F44F8EECDE build\agent2\s4b\mapcheck-s4c.py
+[15:42:59] PIN  mapcmp       ok   5BDDAE2104A113E5FD7AB5F5A493C54DDA058A3CEA5ABFEDBA61B1975C964C6D build\agent9\mapcmp.py
+[15:42:59] PIN  ccdb         ok   A814629513BF60283CFE8E33B7F967FD595C3603D623300190B0EC71CF0469EF build\agent2\snap1-on\compile_commands.json
+[15:42:59] PIN  ninja        ok   5AB81775F2E4827ED1203F5CCE405698FCE17B32D0C3086CE0BE2981A887A812 build\agent2\snap1-on\build.ninja
+[15:42:59] PIN  cmake        ok   FC43B67BA03E1EDB63B2937D6311808A094B31B815435B39547AEF01CEFE8FB1 C:\Program Files\Microsoft Visual Studio\2022\Community\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe
+[15:42:59] PIN  buildinfoin  ok   36F069DF6C109A6CE1632D83566B1B979D75D8C70047C6F04270E96137036960 build\agent2\snap1\DimensionsRecomp\rexlego\src\gpu_native\build_info.h.in
+[15:42:59] PIN  bwfp         ok   EF8CAEA15161468BCF2B82B05F2062F0E3F5EEB05A697137EF644FE79DD34D49 build\agent16\pack\binwork-20261126-085606\on\fp.cmake
+[15:42:59] PIN  bwgenh       ok   58A1E80C1A6F007252FEF792BA6CAC52FAFCD1DA8439676FA6F23170BB24CD26 build\agent16\pack\binwork-20261126-085606\on\gen\native_gpu_build_info.h
+[15:42:59] PIN  bwgentxt     ok   1A84D307C35314B17DFC2D8A8369DE8A25A61A42536E47ADEB63C1A3B7D993B6 build\agent16\pack\binwork-20261126-085606\on\gen\native-gpu-build.txt
+[15:42:59] PIN  bwcache      ok   34D176021FDB6C0BDE743B03878E78D1A66E982ACD5083B4B6D5571E010DAC05 build\agent16\pack\binwork-20261126-085606\inputs\runtime-cache.cpp
+[15:42:59] PIN  bwindex      ok   98F84AFB15D87E6BDC3A3AA23F54F2294B883879188874C79B25EDB796E32290 build\agent16\pack\binwork-20261126-085606\inputs\lego-microcode-index.cpp
+[15:42:59] PIN  bwrlc        ok   20E0C31D1473DF5744AC351CED724B556FBF44D54D3A00B956991B674D486A3E build\agent16\pack\binwork-20261126-085606\on\runtime-linked-dxil-cache.cpp
+[15:42:59] PIN  obj_index    ok   77476816AC5F3E5728552767C80F9F18F89D19EDE23A05A06594C8F884CBFC00 build\agent16\pack\binwork-20261126-085606\on\exe-obj\lego-microcode-index.cpp.obj
+[15:42:59] PIN  obj_rsc      ok   A815F919A098C1989A2E7C7AB69AF18D41E4C31E9D7BBDBE40F13B6AD758E043 build\agent16\pack\binwork-20261126-085606\on\exe-obj\runtime_shader_cache.cpp.obj
+[15:42:59] PIN  obj_rlsc     ok   B63A86AE2045A9F37F6A422FBFBC85B4284488BBFF1FCECC7117008D331301B2 build\agent16\pack\binwork-20261126-085606\on\exe-obj\runtime_linked_shader_cache.cpp.obj
+[15:42:59] PIN  obj_shaders  ok   D15DD6295AE02F031F8ED7FA6277F12B81F04D11AA519E0A2B52A73B5F976DE6 build\agent16\pack\binwork-20261126-085606\on\exe-obj\shaders.cpp.obj
+[15:42:59] PIN  obj_bank     ok   23CB0DDB4290E1961730283B6C1AFA19346761A3B97B959B1B00E92F75D8162A build\agent16\pack\binwork-20261126-085606\on\runtime-linked-bank\linked-bank.obj
+[15:43:00] PIN  n6exe        ok   F5816ABE79CAD93673D256615D4CA544F01BD6529A0FF652397D6789513FCA0A build\agent16\pack\native6pack-bin\legodimensions.exe
+[15:43:00] PIN  n6map        ok   21ACBA162501DE3B54241D82A9D48F96C618A87692669ECC6DCBFD7A7CD816BC build\agent16\pack\native6pack-bin\legodimensions.map
+[15:43:00] PIN  n6manifest   ok   6D841C1E7D03B8A40B595E6ABDBBA02ACA4F478587623F6CC530FFA5E5BFD9A6 build\agent16\pack\native6pack-bin\MANIFEST.txt
+[15:43:00] PIN  gpnative     ok   6D841C1E7D03B8A40B595E6ABDBBA02ACA4F478587623F6CC530FFA5E5BFD9A6 build\agent3\gameplay\bin-native\MANIFEST.txt
+[15:43:00] PIN  gpnative4bp  ok   C518152026695279993085A8497E7B14D318C1DFF54B57F2767670B90A7AA690 build\agent3\gameplay\bin-native4bp\MANIFEST.txt
+[15:43:00] PIN  s_main       ok   C4513A7743F07EAB22B06F8B145C13B99C35AAA7E23D5B692A7AAFC2C81D0729 build\agent2\snap1\DimensionsRecomp\rexlego\src\main.cpp
+[15:43:00] PIN  s_app        ok   F2E868DE7F51411E27DAB2B9921E0F1165401E094877AEC68B750107B36F6E6F build\agent2\snap1\DimensionsRecomp\rexlego\src\legodimensions_app.h
+[15:43:00] PIN  s_plh        ok   2509DF654DE2F51C28544BC9880A1DA70682693DF7BE33C649A0A627771D02CE build\agent2\snap1\DimensionsRecomp\rexlego\src\gpu_native\pipeline_library.h
+[15:43:00] PIN  s_prh        ok   3CC8D8BB5E8DA73FE3FD6BE6AE078FEDB63B6516744BB6F4244516F554D7DBDC build\agent2\snap1\DimensionsRecomp\rexlego\src\gpu_native\pipeline_recipes.h
+[15:43:00] PIN  s_plc        ok   EACB098E313E13ADEE777EEED920EFA9A0522A6B975AE3B7790F1D74F569F661 build\agent2\snap1\DimensionsRecomp\rexlego\src\gpu_native\pipeline_library.cpp
+[15:43:00] PIN  s_device     ok   3D01E63142DBFB5083147CA8636243ECB98B6C9552AF03533BBAE592DFFB8E0A build\agent2\snap1\DimensionsRecomp\rexlego\src\gpu_native\device.cpp
+[15:43:00] PIN  s_archive    ok   1C5B1767B8F6871D7E11DAAE59733E0CE8FA86362E95BECF7E03BC3EB67092EC build\agent2\snap1\DimensionsRecomp\rexlego\src\gpu_native\shader_archive.cpp
+[15:43:00] PIN  s_depth      ok   7C6E71C72A570A85A262FA340891BCD8EE3BD9B17F245A3683DACB8D5AD21938 build\agent2\snap1\DimensionsRecomp\rexlego\src\gpu_native\depth_resample.cpp
+[15:43:00] PIN  s_overlay    ok   52901A3089C4CA0C438BA479142672B2B5729348CA48F57E6BED428825E5B27B build\agent2\snap1\DimensionsRecomp\rexlego\src\gpu_native\native_overlay_gpu.cpp
+[15:43:00] PIN  r_pkg        ok   FE1FB636F29651DCAE6197477F51AA099EE6F29C04426CCE74963BA9A1B2BA46 DimensionsRecomp\rexlego-installer\package_native.py
+[15:43:01] repo: HEAD e9262ea7a445eab6a6b0cf1ae50c7873a89d6735; status M rexglue-sdk |  M thirdparty/plume; rexlego/src/gpu_native/pipeline_recipes.h 3CC8D8BB; rexlego/src/gpu_native/pipeline_library.h 2509DF65; rexlego/src/gpu_native/pipeline_library.cpp EACB098E; rexlego/src/legodimensions_app.h F2E868DE; rexlego-installer/package_native.py FE1FB636
+[15:43:01] clang++ on PATH: None; git: C:\Program Files\Git\cmd\git.EXE
+[15:43:01] INFO clang++ not on PATH (the ccdb commands use the absolute toolchain path; launch via prewarm1.ps1)
+[15:43:01] watched dirs: 1595 top-level entries recorded over 19 dirs
+[15:43:01] === overlay build\agent2\prewarm1\test\t-20261126-154255\work-rbn1\ov
+[15:43:01] FAIL test: forced early stop
+[15:43:01] === end checks (finally: the run stopped early; RB-N1)
+[15:43:02] PASS repo unchanged (HEAD, status --porcelain, 5 diff-target files)
+[15:43:02] PASS side effects: top level of all 19 watched dirs unchanged (prewarm1, -bin, -seed ignored)
+[15:43:02] PIN  diff         ok   0973BC76E21BD02B8AD57BFE8B5B38F44712FD1AA6D81C39AC2E591136EE918C build\agent16\prewarm\prewarm-phase2.diff
+[15:43:02] PIN  seed         ok   CA83F45E44F37BB60DE16AC9617655A7B7BC5773B81CE6044CC10922D7BA4800 build\agent16\prewarm\seed\native-pso-seed.bin
+[15:43:02] PIN  recompile    ok   855BCC79148E2DA87397E035A7E06DEFCB5B2AB6400131DFA34C5FC74B2BE1BB build\agent2\recompile.py
+[15:43:02] PIN  relink       ok   F3C6EEAF332AB213D8208400A9240F1D173FC5A6417D041E34F0CA046879FB62 build\agent2\relink.py
+[15:43:02] PIN  stage        ok   D2BD1C6358FC19C1EBF160AA7EADF44F3FAE50EA64F5EC78320F463B77E40EB7 build\agent2\stage-variant.py
+[15:43:02] PIN  verifybins   ok   80FF4C5F581C4B1BC02C8E98039CBA6A62BEB4CE5F0E267885F9DA7F17C9B95E build\agent2\session3\verify-bins.py
+[15:43:02] PIN  pecheck      ok   F4368C32076AAA3EF4BD087E82A3FCA623F8D4FDCA363E2713825A52CD813E27 build\agent2\final\pe-check.py
+[15:43:02] PIN  mapcheck     ok   F8CB7B495F74D97848125B57C731953206A1766C5B576958625570F44F8EECDE build\agent2\s4b\mapcheck-s4c.py
+[15:43:02] PIN  mapcmp       ok   5BDDAE2104A113E5FD7AB5F5A493C54DDA058A3CEA5ABFEDBA61B1975C964C6D build\agent9\mapcmp.py
+[15:43:02] PIN  ccdb         ok   A814629513BF60283CFE8E33B7F967FD595C3603D623300190B0EC71CF0469EF build\agent2\snap1-on\compile_commands.json
+[15:43:02] PIN  ninja        ok   5AB81775F2E4827ED1203F5CCE405698FCE17B32D0C3086CE0BE2981A887A812 build\agent2\snap1-on\build.ninja
+[15:43:02] PIN  cmake        ok   FC43B67BA03E1EDB63B2937D6311808A094B31B815435B39547AEF01CEFE8FB1 C:\Program Files\Microsoft Visual Studio\2022\Community\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe
+[15:43:02] PIN  buildinfoin  ok   36F069DF6C109A6CE1632D83566B1B979D75D8C70047C6F04270E96137036960 build\agent2\snap1\DimensionsRecomp\rexlego\src\gpu_native\build_info.h.in
+[15:43:02] PIN  bwfp         ok   EF8CAEA15161468BCF2B82B05F2062F0E3F5EEB05A697137EF644FE79DD34D49 build\agent16\pack\binwork-20261126-085606\on\fp.cmake
+[15:43:02] PIN  bwgenh       ok   58A1E80C1A6F007252FEF792BA6CAC52FAFCD1DA8439676FA6F23170BB24CD26 build\agent16\pack\binwork-20261126-085606\on\gen\native_gpu_build_info.h
+[15:43:02] PIN  bwgentxt     ok   1A84D307C35314B17DFC2D8A8369DE8A25A61A42536E47ADEB63C1A3B7D993B6 build\agent16\pack\binwork-20261126-085606\on\gen\native-gpu-build.txt
+[15:43:02] PIN  bwcache      ok   34D176021FDB6C0BDE743B03878E78D1A66E982ACD5083B4B6D5571E010DAC05 build\agent16\pack\binwork-20261126-085606\inputs\runtime-cache.cpp
+[15:43:02] PIN  bwindex      ok   98F84AFB15D87E6BDC3A3AA23F54F2294B883879188874C79B25EDB796E32290 build\agent16\pack\binwork-20261126-085606\inputs\lego-microcode-index.cpp
+[15:43:02] PIN  bwrlc        ok   20E0C31D1473DF5744AC351CED724B556FBF44D54D3A00B956991B674D486A3E build\agent16\pack\binwork-20261126-085606\on\runtime-linked-dxil-cache.cpp
+[15:43:02] PIN  obj_index    ok   77476816AC5F3E5728552767C80F9F18F89D19EDE23A05A06594C8F884CBFC00 build\agent16\pack\binwork-20261126-085606\on\exe-obj\lego-microcode-index.cpp.obj
+[15:43:02] PIN  obj_rsc      ok   A815F919A098C1989A2E7C7AB69AF18D41E4C31E9D7BBDBE40F13B6AD758E043 build\agent16\pack\binwork-20261126-085606\on\exe-obj\runtime_shader_cache.cpp.obj
+[15:43:02] PIN  obj_rlsc     ok   B63A86AE2045A9F37F6A422FBFBC85B4284488BBFF1FCECC7117008D331301B2 build\agent16\pack\binwork-20261126-085606\on\exe-obj\runtime_linked_shader_cache.cpp.obj
+[15:43:02] PIN  obj_shaders  ok   D15DD6295AE02F031F8ED7FA6277F12B81F04D11AA519E0A2B52A73B5F976DE6 build\agent16\pack\binwork-20261126-085606\on\exe-obj\shaders.cpp.obj
+[15:43:02] PIN  obj_bank     ok   23CB0DDB4290E1961730283B6C1AFA19346761A3B97B959B1B00E92F75D8162A build\agent16\pack\binwork-20261126-085606\on\runtime-linked-bank\linked-bank.obj
+[15:43:03] PIN  n6exe        ok   F5816ABE79CAD93673D256615D4CA544F01BD6529A0FF652397D6789513FCA0A build\agent16\pack\native6pack-bin\legodimensions.exe
+[15:43:03] PIN  n6map        ok   21ACBA162501DE3B54241D82A9D48F96C618A87692669ECC6DCBFD7A7CD816BC build\agent16\pack\native6pack-bin\legodimensions.map
+[15:43:03] PIN  n6manifest   ok   6D841C1E7D03B8A40B595E6ABDBBA02ACA4F478587623F6CC530FFA5E5BFD9A6 build\agent16\pack\native6pack-bin\MANIFEST.txt
+[15:43:03] PIN  gpnative     ok   6D841C1E7D03B8A40B595E6ABDBBA02ACA4F478587623F6CC530FFA5E5BFD9A6 build\agent3\gameplay\bin-native\MANIFEST.txt
+[15:43:03] PIN  gpnative4bp  ok   C518152026695279993085A8497E7B14D318C1DFF54B57F2767670B90A7AA690 build\agent3\gameplay\bin-native4bp\MANIFEST.txt
+[15:43:03] PIN  s_main       ok   C4513A7743F07EAB22B06F8B145C13B99C35AAA7E23D5B692A7AAFC2C81D0729 build\agent2\snap1\DimensionsRecomp\rexlego\src\main.cpp
+[15:43:03] PIN  s_app        ok   F2E868DE7F51411E27DAB2B9921E0F1165401E094877AEC68B750107B36F6E6F build\agent2\snap1\DimensionsRecomp\rexlego\src\legodimensions_app.h
+[15:43:03] PIN  s_plh        ok   2509DF654DE2F51C28544BC9880A1DA70682693DF7BE33C649A0A627771D02CE build\agent2\snap1\DimensionsRecomp\rexlego\src\gpu_native\pipeline_library.h
+[15:43:03] PIN  s_prh        ok   3CC8D8BB5E8DA73FE3FD6BE6AE078FEDB63B6516744BB6F4244516F554D7DBDC build\agent2\snap1\DimensionsRecomp\rexlego\src\gpu_native\pipeline_recipes.h
+[15:43:03] PIN  s_plc        ok   EACB098E313E13ADEE777EEED920EFA9A0522A6B975AE3B7790F1D74F569F661 build\agent2\snap1\DimensionsRecomp\rexlego\src\gpu_native\pipeline_library.cpp
+[15:43:03] PIN  s_device     ok   3D01E63142DBFB5083147CA8636243ECB98B6C9552AF03533BBAE592DFFB8E0A build\agent2\snap1\DimensionsRecomp\rexlego\src\gpu_native\device.cpp
+[15:43:03] PIN  s_archive    ok   1C5B1767B8F6871D7E11DAAE59733E0CE8FA86362E95BECF7E03BC3EB67092EC build\agent2\snap1\DimensionsRecomp\rexlego\src\gpu_native\shader_archive.cpp
+[15:43:03] PIN  s_depth      ok   7C6E71C72A570A85A262FA340891BCD8EE3BD9B17F245A3683DACB8D5AD21938 build\agent2\snap1\DimensionsRecomp\rexlego\src\gpu_native\depth_resample.cpp
+[15:43:03] PIN  s_overlay    ok   52901A3089C4CA0C438BA479142672B2B5729348CA48F57E6BED428825E5B27B build\agent2\snap1\DimensionsRecomp\rexlego\src\gpu_native\native_overlay_gpu.cpp
+[15:43:03] PIN  r_pkg        ok   FE1FB636F29651DCAE6197477F51AA099EE6F29C04426CCE74963BA9A1B2BA46 DimensionsRecomp\rexlego-installer\package_native.py
+[15:43:03] PASS pins unchanged at the end (0 bad)
+[15:43:03] VERDICT FAIL (wall 3.5 s)
+[15:43:03] PASS RB-N1: rc 1; "FAIL test: forced early stop", then end checks in finally, then VERDICT FAIL last (43 tail lines)
+[15:43:03] PASS RB-N1: end-check gates PASS in the tail (repo unchanged, side effects none, pins unchanged)
+[15:43:03] PASS RB-N1: no output dir created
+[15:43:03] expected ON fingerprint d661042fc0499120
+[15:43:03] RESULT 45/45 PASS

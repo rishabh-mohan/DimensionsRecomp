@@ -1,0 +1,101 @@
+[15:42:55] RUN  git-apply : git -c core.autocrlf=false apply -v --whitespace=nowarn <workspace>\build\agent16\prewarm\prewarm-phase2.diff   (cwd build\agent2\prewarm1\test\t-20261126-154255\ov)
+[15:42:55] DONE git-apply exit=0 wall_s=0.1
+[15:42:55]      Checking patch rexlego/src/gpu_native/pipeline_recipes.h...
+[15:42:55]      Checking patch rexlego/src/gpu_native/pipeline_library.h...
+[15:42:55]      Checking patch rexlego/src/gpu_native/pipeline_library.cpp...
+[15:42:55]      Checking patch rexlego/src/legodimensions_app.h...
+[15:42:55]      Checking patch rexlego-installer/package_native.py...
+[15:42:55]      Checking patch tools/gpu-aot/pso_seed_merge.py...
+[15:42:55]      Checking patch tools/gpu-aot/test_pso_seed_merge.py...
+[15:42:55]      Applied patch rexlego/src/gpu_native/pipeline_recipes.h cleanly.
+[15:42:55]      Applied patch rexlego/src/gpu_native/pipeline_library.h cleanly.
+[15:42:55]      Applied patch rexlego/src/gpu_native/pipeline_library.cpp cleanly.
+[15:42:55]      Applied patch rexlego/src/legodimensions_app.h cleanly.
+[15:42:55]      Applied patch rexlego-installer/package_native.py cleanly.
+[15:42:55]      Applied patch tools/gpu-aot/pso_seed_merge.py cleanly.
+[15:42:55]      Applied patch tools/gpu-aot/test_pso_seed_merge.py cleanly.
+[15:42:55]      post ok   rexlego/src/gpu_native/pipeline_recipes.h sha256 F442954E80177F7D6CB2369E7565A0DACBAFFBE86161B6D8BC16113FF5792FE2
+[15:42:55]      post ok   rexlego/src/gpu_native/pipeline_library.h sha256 C803B6E6A0C4B0F53AEE1F97F0F730604CCE9AD97BFA4FA8BB3031A2A428450A
+[15:42:55]      post ok   rexlego/src/gpu_native/pipeline_library.cpp sha256 98E0B05FD467E827EAAA4AD1D41A67049A39B6F969EBBD31AD79945CEA8896B9
+[15:42:55]      post ok   rexlego/src/legodimensions_app.h sha256 459DAE8C326DA4A99BE7BC8FC5EC7804C486D1DF0623FA42BF5A0A97C4C7D9DB
+[15:42:55]      post ok   rexlego-installer/package_native.py sha256 6014FA529E07A758527EBCCBBBA2324D4AE33A1D399B2931336580DF6594A6DB
+[15:42:55]      post ok   tools/gpu-aot/pso_seed_merge.py sha256 EBDF25D147675A5414194AD59E18960693F0824AFEC8C966F4AEA4CCC5517655
+[15:42:55]      post ok   tools/gpu-aot/test_pso_seed_merge.py sha256 425B7256870810A7131AC6EF05DF157D905D4A6042822F98852B89A9672299C0
+[15:42:55] PASS overlay: all 7 post-image blob ids = diff index lines
+[15:42:55] PASS overlay main.cpp = snap1 main.cpp (unchanged copy)
+[15:42:55] PASS overlay rexlego/src holds exactly the 5 overlay files
+[15:42:55] PASS overlay gates all PASS (3)
+[15:42:55] INFO post rexlego/src/gpu_native/pipeline_recipes.h = stage\b copy: True
+[15:42:55] INFO post rexlego/src/gpu_native/pipeline_library.h = stage\b copy: True
+[15:42:55] INFO post rexlego/src/gpu_native/pipeline_library.cpp = stage\b copy: True
+[15:42:55] INFO post rexlego/src/legodimensions_app.h = stage\b copy: True
+[15:42:55] INFO post rexlego-installer/package_native.py = stage\b copy: True
+[15:42:55] INFO post tools/gpu-aot/pso_seed_merge.py = stage\b copy: True
+[15:42:55] INFO post tools/gpu-aot/test_pso_seed_merge.py = stage\b copy: True
+[15:42:55] PASS derive_ccdb wrote 6 entries
+[15:42:55] PASS group a = TUs in binwork replace.txt (device/pipeline_library/shader_archive), group b = the rest
+[15:42:56] ctl python fingerprint e5c874ca2b87a59d over 271 inputs
+[15:42:56] PASS ctl fp.cmake: no binwork gen path left, own gen path x2
+[15:42:56] PASS CTL python fingerprint == native6pack e5c874ca2b87a59d
+[15:42:56] recompile --dry-run ctl group a exit 0: ['dry run: nothing compiled']
+[15:42:56] recompile --dry-run ctl group b exit 0: ['dry run: nothing compiled']
+[15:42:56] PASS ctl recompile.py --dry-run exit 0 (groups a + b)
+[15:42:56] PASS ctl include-first right after the compiler in all 6 commands
+[15:42:56] PASS ctl macro-prefix-map flag(s) in all commands
+[15:42:56] PASS ctl -fno-file-reproducible once in main/depth_resample/native_overlay_gpu, absent from device/pipeline_library/shader_archive
+[15:42:56] PASS CTL compiles all 6 from snap1
+[15:42:56] PASS ctl deps_cmd device.cpp: -M -MF, no -o/-c, order ok
+[15:42:56] PASS ctl deps_cmd pipeline_library.cpp: -M -MF, no -o/-c, order ok
+[15:42:56] PASS ctl deps_cmd shader_archive.cpp: -M -MF, no -o/-c, order ok
+[15:42:56] PASS ctl deps_cmd main.cpp: -M -MF, no -o/-c, order ok
+[15:42:56] PASS ctl deps_cmd depth_resample.cpp: -M -MF, no -o/-c, order ok
+[15:42:56] PASS ctl deps_cmd native_overlay_gpu.cpp: -M -MF, no -o/-c, order ok
+[15:42:56] relink --dry-run ctl exit 0; "replace" lines 11; tail ['PASS outputs: every output path in the command is inside build\\agent2\\prewarm1\\test\\t-20261126-154255\\ctl\\link', 'dry run: not linking']
+[15:42:56] PASS ctl relink.py --dry-run with the 11 replacements exit 0
+[15:42:57] on python fingerprint d661042fc0499120 over 271 inputs
+[15:42:57] PASS on fp.cmake: no binwork gen path left, own gen path x2
+[15:42:57] PASS ON fp d661042fc0499120 differs from e5c874ca/1616ce65/a349d529
+[15:42:57] PASS ON fp.cmake names the 3 overlay headers and no snap1 copy of them
+[15:42:57] recompile --dry-run on group a exit 0: ['dry run: nothing compiled']
+[15:42:57] recompile --dry-run on group b exit 0: ['dry run: nothing compiled']
+[15:42:57] PASS on recompile.py --dry-run exit 0 (groups a + b)
+[15:42:57] PASS on include-first right after the compiler in all 6 commands
+[15:42:57] PASS on macro-prefix-map flag(s) in all commands
+[15:42:57] PASS on -fno-file-reproducible once in main/depth_resample/native_overlay_gpu, absent from device/pipeline_library/shader_archive
+[15:42:57] PASS ON compiles main.cpp + pipeline_library.cpp from the overlay, the other 4 from snap1
+[15:42:57] PASS on deps_cmd device.cpp: -M -MF, no -o/-c, order ok
+[15:42:57] PASS on deps_cmd pipeline_library.cpp: -M -MF, no -o/-c, order ok
+[15:42:57] PASS on deps_cmd shader_archive.cpp: -M -MF, no -o/-c, order ok
+[15:42:57] PASS on deps_cmd main.cpp: -M -MF, no -o/-c, order ok
+[15:42:57] PASS on deps_cmd depth_resample.cpp: -M -MF, no -o/-c, order ok
+[15:42:57] PASS on deps_cmd native_overlay_gpu.cpp: -M -MF, no -o/-c, order ok
+[15:42:57] relink --dry-run on exit 0; "replace" lines 11; tail ['PASS outputs: every output path in the command is inside build\\agent2\\prewarm1\\test\\t-20261126-154255\\on\\link', 'dry run: not linking']
+[15:42:57] PASS on relink.py --dry-run with the 11 replacements exit 0
+[15:42:57] PASS parse_deps: 3 deps, escaped space kept
+[15:42:57] overlay files used: rexlego\src\gpu_native\pipeline_library.h, rexlego\src\legodimensions_app.h, rexlego\src\main.cpp
+[15:42:57] deps main.cpp: ctl 4, on 5, lost 0, added 1
+[15:42:57]      + <workspace>\build\agent2\snap1\dimensionsrecomp\rexlego\src\gpu_native\pipeline_library.h
+[15:42:57] PASS deps_gates synthetic "good" -> PASS
+[15:42:57] overlay files used: rexlego\src\gpu_native\pipeline_library.h, rexlego\src\legodimensions_app.h, rexlego\src\main.cpp
+[15:42:57] deps main.cpp: ctl 4, on 5, lost 0, added 1
+[15:42:57]      + <workspace>\build\agent2\snap1\dimensionsrecomp\rexlego\src\gpu_native\pipeline_library.h
+[15:42:57] PASS deps_gates synthetic "snap1 copy used" -> FAIL
+[15:42:57] overlay files used: rexlego\src\gpu_native\pipeline_library.h, rexlego\src\legodimensions_app.h, rexlego\src\main.cpp
+[15:42:57] deps main.cpp: ctl 4, on 4, lost 1, added 1 (lost: c:\sys\vector)
+[15:42:57]      + <workspace>\build\agent2\snap1\dimensionsrecomp\rexlego\src\gpu_native\pipeline_library.h
+[15:42:57] PASS deps_gates synthetic "lost a CTL header" -> FAIL
+[15:42:57] overlay files used: rexlego\src\gpu_native\pipeline_library.h, rexlego\src\legodimensions_app.h, rexlego\src\main.cpp
+[15:42:57] deps main.cpp: ctl 4, on 6, lost 0, added 2
+[15:42:57]      + <workspace>\build\agent2\snap1\dimensionsrecomp\rexlego\src\gpu_native\pipeline_library.h
+[15:42:57]      + <workspace>\build\agent2\snap1\dimensionsrecomp\rexlego\src\other.h
+[15:42:57] PASS deps_gates synthetic "foreign overlay file" -> FAIL
+[15:42:57] PASS wr() refuses build\agent2\snap1
+[15:42:57] PASS wr() refuses build\agent2\prewarm1-binX (prefix trick)
+[15:42:57] PASS listing() ignores the 3 output names
+[15:42:59] PASS git(): every call has --no-optional-locks before the subcommand and GIT_OPTIONAL_LOCKS=0 (4 calls)
+[15:42:59] PASS repo_state() x2: equal, and the DimensionsRecomp top-level listing (incl. .git mtime) unchanged
+[15:43:03] PASS RB-N1: rc 1; "FAIL test: forced early stop", then end checks in finally, then VERDICT FAIL last (43 tail lines)
+[15:43:03] PASS RB-N1: end-check gates PASS in the tail (repo unchanged, side effects none, pins unchanged)
+[15:43:03] PASS RB-N1: no output dir created
+[15:43:03] expected ON fingerprint d661042fc0499120
+[15:43:03] RESULT 45/45 PASS

@@ -1,0 +1,151 @@
+== 1 shas (old\ = live)
+old gameplay-run.ps1 A7EDD929CD712BAF3D02EB8A8EDEEEDF5C70137C13E490E57B4DA15647B1EA6C  new 505EA89A1534DB502D50836B6D2F95ADAFA39BC2741992E00B68ACF053FD63AA
+ok   old\gameplay-run.ps1 = live
+old RUN-EXPLORE.cmd 5E9B523CE614CF56D768F98CF5B9C1F54A3D70B16E685188BEE33B26DD6EFBAF  new B26D56EA652263EEC83E15E43FAA194E90DE402EFA817654A46F3E33DA0D23FA
+ok   old\RUN-EXPLORE.cmd = live
+old RUN-GAMEPLAY.cmd D1CD4BB250FF966AA1CC81E7747BBEF89B4EC7A697B349924443B99689601FFD  new 092B0648B8E0FCCE79ADCCE5A27EBC8CC57B362088B332D12B6A86C72C4D8143
+ok   old\RUN-GAMEPLAY.cmd = live
+old RUN-MANUAL.cmd 9FFBEFEED13F14D6F743B5BB137FADD31EDBD181057FC87AD4E418FF542C97A9  new 9714AD1C36BCEAAD3F481EE3F302A8EE51DAD8B366406D7AD0AB891D9ABA3D0C
+ok   old\RUN-MANUAL.cmd = live
+diff 4C6B8FBE6A38F3E4D96A3FA2CFEBF67CC94932E131CFC9FED9B2945CCB415228
+install-prewarm.ps1 14094119099B3F1F4582FF3B273F9732D3B984F466D93594FDDE485A5C22B803
+prewarm-build.ps1 BE5905408C25F39E60FB0BEFD05242AA88B7BA5ED754A75F905059B2B7754905
+install-prewarm.template.ps1 72AF29C6951BA96F97DA3B8876C36AD609BC95E2615D9C4A8BAAE2E9827FEBC3
+== 2 byte-true diff
+ok   git apply old\ + prewarm.diff = new\gameplay-run.ps1
+ok   git apply old\ + prewarm.diff = new\RUN-EXPLORE.cmd
+ok   git apply old\ + prewarm.diff = new\RUN-GAMEPLAY.cmd
+ok   git apply old\ + prewarm.diff = new\RUN-MANUAL.cmd
+== 3 formats, parse, pins
+ok   new\gameplay-run.ps1 line endings as live (CR 0, LF 552), no BOM, ASCII
+ok   new\RUN-EXPLORE.cmd line endings as live (CR 57, LF 57), no BOM, ASCII
+ok   new\RUN-GAMEPLAY.cmd line endings as live (CR 71, LF 71), no BOM, ASCII
+ok   new\RUN-MANUAL.cmd line endings as live (CR 57, LF 57), no BOM, ASCII
+ok   new\gameplay-run.ps1 parse errors 0 (PS 5.1.26100.10068)
+ok   new\RUN-EXPLORE.cmd pins 25 (want 25), mismatches 0, GPPIN_01 -> new ps1 505EA89A, other pins changed 0, other new lines 0 (rem only, no <>|)
+ok   new\RUN-GAMEPLAY.cmd pins 25 (want 25), mismatches 0, GPPIN_01 -> new ps1 505EA89A, other pins changed 0, other new lines 10 (rem only, no <>|)
+ok   new\RUN-MANUAL.cmd pins 25 (want 25), mismatches 0, GPPIN_01 -> new ps1 505EA89A, other pins changed 0, other new lines 0 (rem only, no <>|)
+== 4 the 20 existing exit-2 word combos (from the dryrun block): old vs new, exit code + output
+ok   'zone manual': old 2 new 2, output identical: 'zone' is not allowed with 'manual' (there the ctl files drive the zone step)
+ok   'cand5 manual nativeonly': old 2 new 2, output identical: 'cand5' is not allowed with 'manual' or 'explore' (route runs with 'nativeonly' only)
+ok   'cand5 explore nativeonly': old 2 new 2, output identical: 'cand5' is not allowed with 'manual' or 'explore' (route runs with 'nativeonly' only)
+ok   'cand5 manual dump nativeonly': old 2 new 2, output identical: 'cand5' is not allowed with 'manual' or 'explore' (route runs with 'nativeonly' only)
+ok   'cand5': old 2 new 2, output identical: 'cand5' needs 'nativeonly' (and not 'xenosonly')
+ok   'cand5 nativeonly xenosonly': old 2 new 2, output identical: 'cand5' needs 'nativeonly' (and not 'xenosonly')
+ok   'dump': old 2 new 2, output identical: 'dump' is allowed only with 'manual', or with all of 'cand5' + 'zone' + 'nativeonly' (functional, untimed)
+ok   'bogusword': old 2 new 2, output identical: unknown word(s): bogusword (known: explore manual nativeonly xenosonly dryrun allowhidden dump zone cand5 cand6)
+ok   'nativeonly cand5 dump': old 2 new 2, output identical: 'dump' is allowed only with 'manual', or with all of 'cand5' + 'zone' + 'nativeonly' (functional, untimed)
+ok   'nativeonly zone dump': old 2 new 2, output identical: 'dump' is allowed only with 'manual', or with all of 'cand5' + 'zone' + 'nativeonly' (functional, untimed)
+ok   'cand5 zone dump': old 2 new 2, output identical: 'cand5' needs 'nativeonly' (and not 'xenosonly')
+ok   'nativeonly cand5 zone dump xenosonly': old 2 new 2, output identical: 'dump' needs the native arm (not with 'xenosonly')
+ok   'cand5 explore zone dump nativeonly': old 2 new 2, output identical: 'cand5' is not allowed with 'manual' or 'explore' (route runs with 'nativeonly' only)
+ok   'cand6': old 2 new 2, output identical: 'cand6' needs 'nativeonly' (and not 'xenosonly')
+ok   'cand6 nativeonly xenosonly': old 2 new 2, output identical: 'cand6' needs 'nativeonly' (and not 'xenosonly')
+ok   'cand6 manual nativeonly': old 2 new 2, output identical: 'cand6' is not allowed with 'manual', 'explore' or 'dump' (route runs with 'nativeonly' only)
+ok   'cand6 explore nativeonly': old 2 new 2, output identical: 'cand6' is not allowed with 'manual', 'explore' or 'dump' (route runs with 'nativeonly' only)
+ok   'cand6 nativeonly zone dump': old 2 new 2, output identical: 'dump' is allowed only with 'manual', or with all of 'cand5' + 'zone' + 'nativeonly' (functional, untimed)
+ok   'cand6 manual dump nativeonly': old 2 new 2, output identical: 'cand6' is not allowed with 'manual', 'explore' or 'dump' (route runs with 'nativeonly' only)
+ok   'cand5 cand6 nativeonly zone': old 2 new 2, output identical: 'cand5' and 'cand6' exclude each other
+ok   seed stand-in = copy of build\agent3\gameplay\runs\20261126-090944-gp6-native\cache\native-pso-recipes.bin (9836717 B, EB077F708CD8952A)
+== 5 new PSO word / source combos that must exit 2 (before the lock: no logs dir is created)
+ok   'nativeonly psoseed=<workspace>\build\agent3\prewarm\fixtures\missing.bin' exit 2: psoseed= file missing: <workspace>\build\agent3\prewarm\fixtures\missing.bin
+ok   'nativeonly psoseed=' exit 2: 'psoseed=' needs a path
+ok   'psoseed=<workspace>\build\agent3\prewarm\fixtures\seed-standin-090944-recipes.bin' exit 2: 'psoseed=' needs 'nativeonly' (and not 'xenosonly')
+ok   'nativeonly xenosonly psoseed=<workspace>\build\agent3\prewarm\fixtures\seed-standin-090944-recipes.bin' exit 2: 'psoseed=' needs 'nativeonly' (and not 'xenosonly')
+ok   'manual nativeonly psoseed=<workspace>\build\agent3\prewarm\fixtures\seed-standin-090944-recipes.bin' exit 2: 'psoseed=' is not allowed with 'manual', 'explore' or 'dump' (route runs with 'nativeonly' only)
+ok   'explore nativeonly psoseed=<workspace>\build\agent3\prewarm\fixtures\seed-standin-090944-recipes.bin' exit 2: 'psoseed=' is not allowed with 'manual', 'explore' or 'dump' (route runs with 'nativeonly' only)
+ok   'nativeonly cand5 zone dump psoseed=<workspace>\build\agent3\prewarm\fixtures\seed-standin-090944-recipes.bin' exit 2: 'psoseed=' is not allowed with 'manual', 'explore' or 'dump' (route runs with 'nativeonly' only)
+ok   'nativeonly psoseed=<workspace>\build\agent3\prewarm\fixtures\seed-standin-090944-recipes.bin psowarm=<workspace>\build\agent3\prewarm\runs\fx-ok' exit 2: only one psoseed=<file> or psowarm=<run dir> per run
+ok   'nativeonly psoseed=<workspace>\build\agent3\prewarm\fixtures\seed-standin-090944-recipes.bin psoseed=<workspace>\build\agent3\prewarm\fixtures\seed-standin-090944-recipes.bin' exit 2: only one psoseed=<file> or psowarm=<run dir> per run
+ok   'nativeonly psoseed=<workspace>\build\agent3\prewarm\old\gameplay-run.ps1' exit 2: psoseed= file has no LEGOGPS header: <workspace>\build\agent3\prewarm\old\gameplay-run.ps1
+ok   'nativeonly psoseed=<workspace>\build\agent3\prewarm\fixtures\short.bin' exit 2: psoseed= file has no LEGOGPS header: <workspace>\build\agent3\prewarm\fixtures\short.bin
+ok   'nativeonly psoseed=C:\WINDOWS\win.ini' exit 2: psoseed= path is not under the WS: C:\WINDOWS\win.ini
+ok   'nativeonly psoseed=<workspace>\build\agent3\prewarm\fixtures' exit 2: psoseed= file missing: <workspace>\build\agent3\prewarm\fixtures
+ok   'nativeonly psoseed=..\..\..\..\x.bin' exit 2: psoseed= path is not under the WS: C:\Users\<user>\x.bin
+ok   'nativeonly psowarm=<workspace>\build\agent3\gameplay\runs\20261126-090944-gp6-native' exit 2: psowarm= must be a run dir under <workspace>\build\agent3\prewarm\runs: <workspace>\build\agent3\gameplay\runs\STAMP-gp6-native
+ok   'nativeonly psowarm=<workspace>\build\agent3\prewarm\runs\fx-nocache' exit 2: psowarm= run dir has no cache\native-pso.bin: <workspace>\build\agent3\prewarm\runs\fx-nocache
+ok   'nativeonly psowarm=<workspace>\build\agent3\prewarm\runs\fx-seeddir' exit 2: psowarm= run dir has a native-pso-seed\ dir (not supported): <workspace>\build\agent3\prewarm\runs\fx-seeddir
+ok   'nativeonly psowarm=<workspace>\build\agent3\prewarm\runs\fx-subdir' exit 2: psowarm= run dir has subdirectories in cache\ (not supported): <workspace>\build\agent3\prewarm\runs\fx-subdir
+ok   'nativeonly psowarm=<workspace>\build\agent3\prewarm\runs\missing' exit 2: psowarm= must be a run dir under <workspace>\build\agent3\prewarm\runs: <workspace>\build\agent3\prewarm\runs\missing
+ok   'nativeonly psowarm=<workspace>\build\agent3\prewarm\fixtures\seed-standin-090944-recipes.bin' exit 2: psowarm= must be a run dir under <workspace>\build\agent3\prewarm\runs: <workspace>\build\agent3\prewarm\fixtures\seed-standin-090944-recipes.bin
+ok   'xenosonly psowarm=<workspace>\build\agent3\prewarm\runs\fx-ok' exit 2: 'psowarm=' needs 'nativeonly' (and not 'xenosonly')
+ok   'nativeonly psoseed=a*b' exit 2: psoseed= bad path: a*b
+== 5b candpw1 word combos that must exit 2 (before the lock): unpinned copy t-unpin.ps1 and fake-pinned copy t-pin.ps1 (both from new\)
+ok   new\gameplay-run.ps1 candpw1 pin line: PINNED MANIFEST 59862A3824CAB2DF exe FE3DA7420A6A00FD fp d661042fc0499120 (= build\agent2\prewarm1-bin MANIFEST.txt / legodimensions.exe sha256 on disk)
+ok   'candpw1': unpinned 2 pinned 2, output identical: 'candpw1' needs 'nativeonly' (and not 'xenosonly')
+ok   'candpw1 nativeonly xenosonly': unpinned 2 pinned 2, output identical: 'candpw1' needs 'nativeonly' (and not 'xenosonly')
+ok   'candpw1 manual nativeonly': unpinned 2 pinned 2, output identical: 'candpw1' is not allowed with 'manual', 'explore' or 'dump' (route runs with 'nativeonly' only)
+ok   'candpw1 explore nativeonly': unpinned 2 pinned 2, output identical: 'candpw1' is not allowed with 'manual', 'explore' or 'dump' (route runs with 'nativeonly' only)
+ok   'candpw1 cand5 nativeonly zone': unpinned 2 pinned 2, output identical: 'candpw1' excludes 'cand5' and 'cand6'
+ok   'candpw1 cand6 nativeonly zone': unpinned 2 pinned 2, output identical: 'candpw1' excludes 'cand5' and 'cand6'
+ok   'candpw1 nativeonly zone dump': unpinned 2 pinned 2, output identical: 'dump' is allowed only with 'manual', or with all of 'cand5' + 'zone' + 'nativeonly' (functional, untimed)
+ok   unpinned 'candpw1 nativeonly zone' exit 2: 'candpw1' is not pinned yet (MANIFEST / exe sha256 and fp of build\agent2\prewarm1-bin are set by a rated re-pin)
+ok   unpinned 'nativeonly candpw1' exit 2: 'candpw1' is not pinned yet (MANIFEST / exe sha256 and fp of build\agent2\prewarm1-bin are set by a rated re-pin)
+ok   unpinned 'dryrun candpw1 nativeonly zone' exit 2: 'candpw1' is not pinned yet (MANIFEST / exe sha256 and fp of build\agent2\prewarm1-bin are set by a rated re-pin)
+ok   pinned 'nativeonly candpw1 zone' exit 2: CANDPW1 line ok True, PSO line/stage leaf ok True, reaches 'FAIL missing' (incl. build\agent2\prewarm1-bin\MANIFEST.txt while M2's bin is absent)
+ok   pinned 'nativeonly candpw1 zone psoseed=<workspace>\build\agent3\prewarm\fixtures\seed-standin-090944-recipes.bin' exit 2: CANDPW1 line ok True, PSO line/stage leaf ok True, reaches 'FAIL missing' (incl. build\agent2\prewarm1-bin\MANIFEST.txt while M2's bin is absent)
+ok   pinned 'nativeonly candpw1 zone psowarm=<workspace>\build\agent3\prewarm\runs\fx-ok' exit 2: CANDPW1 line ok True, PSO line/stage leaf ok True, reaches 'FAIL missing' (incl. build\agent2\prewarm1-bin\MANIFEST.txt while M2's bin is absent)
+== 6 to the precondition stage (test copies at prewarm\: kit files missing there, so both exit 2 at 'FAIL missing'):
+   OFF word sets: old vs new output identical; PSO word sets: new prints the PSO line, then the same FAIL lines
+ok   OFF 'nativeonly zone': old 2 new 2, output identical (12 lines)
+ok   OFF 'nativeonly cand6 zone': old 2 new 2, output identical (13 lines)
+ok   OFF 'nativeonly cand5 zone dump': old 2 new 2, output identical (14 lines)
+ok   OFF 'dryrun nativeonly zone': old 2 new 2, output identical (12 lines)
+ok   OFF 'explore': old 2 new 2, output identical (11 lines)
+ok   OFF 'manual': old 2 new 2, output identical (11 lines)
+ok   OFF 'manual dump nativeonly': old 2 new 2, output identical (12 lines)
+ok   OFF '': old 2 new 2, output identical (11 lines)
+ok   OFF 'xenosonly': old 2 new 2, output identical (11 lines)
+ok   'nativeonly zone psoseed=<workspace>\build\agent3\prewarm\fixtures\seed-standin-090944-recipes.bin' exit 2; other lines = the OFF run; [gameplay T] PSO C1 (cold + seed; never counted as cold): psoseed=<workspace>\build\agent3\prewarm\fixtures\seed-standin-090944-recipes.bin (9836717 B, sha256 EB077F708CD8952A, fp e5c874ca2b87a59d = native fp, 780 shaders, 1130 recipes) -> native-pso-seed.bin in the new run dir only (stage <workspace>\build\agent3\prewarm\pso-stage-STAMP\bin-native; no bin dir is written); tag suffix s
+ok   'nativeonly zone psoseed=build\agent3\prewarm\fixtures\seed-standin-090944-recipes.bin' exit 2; other lines = the OFF run; [gameplay T] PSO C1 (cold + seed; never counted as cold): psoseed=<workspace>\build\agent3\prewarm\fixtures\seed-standin-090944-recipes.bin (9836717 B, sha256 EB077F708CD8952A, fp e5c874ca2b87a59d = native fp, 780 shaders, 1130 recipes) -> native-pso-seed.bin in the new run dir only (stage <workspace>\build\agent3\prewarm\pso-stage-STAMP\bin-native; no bin dir is written); tag suffix s
+ok   'nativeonly zone PsoSeed=build\agent3\prewarm\fixtures\seed-standin-090944-recipes.bin' exit 2; other lines = the OFF run; [gameplay T] PSO C1 (cold + seed; never counted as cold): psoseed=<workspace>\build\agent3\prewarm\fixtures\seed-standin-090944-recipes.bin (9836717 B, sha256 EB077F708CD8952A, fp e5c874ca2b87a59d = native fp, 780 shaders, 1130 recipes) -> native-pso-seed.bin in the new run dir only (stage <workspace>\build\agent3\prewarm\pso-stage-STAMP\bin-native; no bin dir is written); tag suffix s
+ok   'nativeonly cand6 zone psoseed=<workspace>\build\agent3\prewarm\fixtures\seed-standin-090944-recipes.bin' exit 2; other lines = the OFF run; [gameplay T] PSO C1 (cold + seed; never counted as cold): psoseed=<workspace>\build\agent3\prewarm\fixtures\seed-standin-090944-recipes.bin (9836717 B, sha256 EB077F708CD8952A, fp e5c874ca2b87a59d = native fp, 780 shaders, 1130 recipes) -> native-pso-seed.bin in the new run dir only (stage <workspace>\build\agent3\prewarm\pso-stage-STAMP\bin-native6; no bin dir is written); tag suffix s
+ok   'nativeonly zone psowarm=<workspace>\build\agent3\prewarm\runs\fx-ok\' exit 2; other lines = the OFF run; [gameplay T] PSO W1 (second boot of a run's PSO state; never counted as cold): psowarm=<workspace>\build\agent3\prewarm\runs\fx-ok (read only) -> its native-pso-seed.bin (if any) + cache\* copied into the new run dir only (stage <workspace>\build\agent3\prewarm\pso-stage-STAMP\bin-native), fresh user dir; tag suffix w
+ok   'dryrun nativeonly zone psowarm=<workspace>\build\agent3\prewarm\runs\fx-ok' exit 2; other lines = the OFF run; [gameplay T] PSO W1 (second boot of a run's PSO state; never counted as cold): psowarm=<workspace>\build\agent3\prewarm\runs\fx-ok (read only) -> its native-pso-seed.bin (if any) + cache\* copied into the new run dir only (stage <workspace>\build\agent3\prewarm\pso-stage-STAMP\bin-native), fresh user dir; tag suffix w
+== 7 PlanOnly: Rg-Args / Sidecar-Args / tag, old vs new (functions + arm block + tag lines evaluated from each file)
+ok   new sets $PsoStage = '' unconditionally before Rg-Args is used (OFF: -BinDir = arm copy)
+ok   OFF plan '': old = new (tag gp-native, tag gp-xenos)
+ok   OFF plan 'nativeonly': old = new (tag gp-native)
+ok   OFF plan 'nativeonly zone': old = new (tag gp-native)
+ok   OFF plan 'xenosonly': old = new (tag gp-xenos)
+ok   OFF plan 'explore': old = new (tag gpexp-native)
+ok   OFF plan 'explore zone': old = new (tag gpexp-native)
+ok   OFF plan 'manual': old = new (tag gpman-native)
+ok   OFF plan 'manual dump nativeonly': old = new (tag gpman-native)
+ok   OFF plan 'nativeonly cand5 zone': old = new (tag gp5-native)
+ok   OFF plan 'nativeonly cand5 zone dump': old = new (tag gp5d-native)
+ok   OFF plan 'nativeonly cand6 zone': old = new (tag gp6-native)
+ok   PSO plan 'nativeonly zone' pso=seed: = the OFF plan with only -BinDir -> pso-stage-<stamp>\bin-native (K-S1: same basename) and tag -> gps-native
+ok   PSO plan 'nativeonly zone' pso=warm: = the OFF plan with only -BinDir -> pso-stage-<stamp>\bin-native (K-S1: same basename) and tag -> gpw-native
+ok   PSO plan 'nativeonly cand6 zone' pso=seed: = the OFF plan with only -BinDir -> pso-stage-<stamp>\bin-native6 (K-S1: same basename) and tag -> gp6s-native
+ok   PSO plan 'nativeonly cand5 zone' pso=warm: = the OFF plan with only -BinDir -> pso-stage-<stamp>\bin-native5 (K-S1: same basename) and tag -> gp5w-native
+ok   candpw1 plan pso='': = the cand6 plan with -BinDir -> bin-nativepw1, trace-nativepw1, tag gppw1-native, -Env + LEGO_NATIVE_PSO_STATS=1
+ok   candpw1 plan pso='seed': = the cand6 plan with -BinDir -> pso-stage-<stamp>\bin-nativepw1, trace-nativepw1, tag gppw1s-native, -Env + LEGO_NATIVE_PSO_STATS=1
+ok   candpw1 plan pso='warm': = the cand6 plan with -BinDir -> pso-stage-<stamp>\bin-nativepw1, trace-nativepw1, tag gppw1w-native, -Env + LEGO_NATIVE_PSO_STATS=1
+== 8 unit tests: Read-PsoHeader, New-PsoStage, Add-PsoRecord, Remove-PsoStage (functions from new\, temp dirs)
+ok   Read-PsoHeader(seed stand-in): fp e5c874ca2b87a59d, 780 shaders, 1130 recipes (want e5c874ca2b87a59d, 780, 1130)
+ok   Read-PsoHeader: 9-byte file, text file, missing file -> $null
+ok   New-PsoStage C1: stage = 3 arm files + native-pso-seed.bin (sha256 = seed); record arm C1, cold false, fp/recipes/sha256 ok
+ok   New-PsoStage C1: arm copy dir unchanged (no seed, same 3 files and shas)
+ok   New-PsoStage refuses an existing stage root (pso-stage-c1)
+ok   New-PsoStage refuses a second leaf under an existing stage root
+ok   Add-PsoRecord on a copy of runs\20261126-141029-gp-native\run.json: exit 0, BOM kept, all 44 old keys unchanged, seed_pso parsed (mode seed, cold false, sha256, after sizes)
+ok   python json.load(utf-8-sig) as gameplay_post.py reads run.json: seed C1 False e5c874ca2b87a59d 1130 1
+ok   Add-PsoRecord refuses a second seed_pso (returns 1)
+ok   Add-PsoRecord on a broken run.json: returns 1, run.json restored byte-for-byte, record in seed_pso.json
+ok   Remove-PsoStage: stage root pso-stage-c1 gone, arm copy files (hard-link sources) intact
+ok   Remove-PsoStage refuses a root that is not pso-stage-* (kept; note line: note: PSO stage root not removed (not a pso-stage-* dir): C:\Users\<user>\AppData\Local\Temp\prewarm-unit-32908\notastage)
+ok   New-PsoStage W1: stage = arm files + native-pso-seed.bin + cache\* of the warm run (sha256 = source); no user\, no run.json; record arm W1, warm_from
+ok   Remove-PsoStage after W1: stage root pso-stage-w1 gone
+== 9 D10 / PW-S1 static
+ok   no PSO line writes into $arm.copy / $arm.pinned (only New-PsoStage reads $arm.copy as hard-link source)
+ok   PW-S1: LEGO_NATIVE_PSO_PREPARE_THREADS / _WARM_THREADS set nowhere in 6 files (harness toml + run-game, new kit ps1 + 3 cmds, bin tomls/inis); kit -Env = LEGO_NATIVE_TRACE_DIR [+ LEGO_DUMP_MISSING_SHADERS] [+ LEGO_NATIVE_PSO_STATS=1 with candpw1]; run-game drops inherited LEGO_*
+ok   LEGO_NATIVE_PSO_STATS=1: 2 code lines in new ps1, all under 'if ($CandPw1)' (-Env add + CANDPW1 log line)
+== 10 installer static (install-prewarm.ps1 is NOT run): parse, sha tables, gates present
+ok   install-prewarm.ps1 14094119099B3F1F4582FF3B273F9732D3B984F466D93594FDDE485A5C22B803 parse errors 0
+ok   installer table gameplay-run.ps1: oldSha = live = old\ A7EDD929, newSha = new\ 505EA89A
+ok   installer table RUN-EXPLORE.cmd: oldSha = live = old\ 5E9B523C, newSha = new\ B26D56EA
+ok   installer table RUN-GAMEPLAY.cmd: oldSha = live = old\ D1CD4BB2, newSha = new\ 092B0648
+ok   installer table RUN-MANUAL.cmd: oldSha = live = old\ 9FFBEFEE, newSha = new\ 9714AD1C
+ok   installer: -Rollback, game / waiter RUN / GO.txt gates, final hash check; RunCmd only with pincheck, no run-game, no other Start-Process
+CHECK ALL PASS

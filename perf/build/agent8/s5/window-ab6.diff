@@ -1,0 +1,106 @@
+diff --git a/build/agent8/s5/window-s5.ps1 b/build/agent8/s5/window-ab6.ps1
+index 8984ef1..d3b135e 100644
+--- a/build/agent8/s5/window-s5.ps1
++++ b/build/agent8/s5/window-ab6.ps1
+@@ -1,40 +1,40 @@
+-# window-s5.ps1 - S5 Phase 0.3 baseline window (M8). Started by RUN-WINDOW-S5.cmd (the Overseer's waiter
+-# build\agent1\s5wait or a computer-use open). Self-contained, no prompts, exits by itself:
+-#   prechecks (verify-bins + pinned MANIFEST sha256 per bin, no game, no Agent 8 runner, WINDOW-HOLD.txt, day launcher
+-#   not busy, interactive desktop) -> build\agent8\s5\run-matrix.ps1 -Matrix <matrix> -NoPrompt (one unscored cold run per bin)
+-#   -OutDir build\agent8\s5\matrix\<stamp> -> exit code of the matrix (0 all OK, 1 some run not OK, 2 matrix error,
+-#   3 refused by a precheck).
+-# Rated files: PINS-S5.txt (refuses on any mismatch). Words (any order): dryrun (prechecks reported, not enforced, then run-matrix -PlanOnly; no game), allowhidden.
++# window-ab6.ps1 - AB6 timed A/B window (M8, 2026-11-26): native6pack (n6) vs native4bp (nat), perf-bilinear, attract-long
++# route, warm per-bin PSO cache. Copy of window-s5.ps1 (112FD183) with the AB6 names, pins and one added check. Started
++# by RUN-AB6.cmd (the Overseer's waiter). Self-contained, no prompts, exits by itself:
++#   prechecks (PINS-AB6.txt, verify-bins + pinned MANIFEST sha256 per bin, harness toml + present_effect 'bilinear' ==
++#   perf-bilinear.toml, no game, no Agent 8 runner, WINDOW-HOLD.txt, day launcher not busy, interactive desktop)
++#   -> ab6-run-matrix.ps1 -Matrix matrix-ab6.json -NoPrompt -OutDir build\agent8\s5\matrix\ab6-<stamp>
++#   -> exit code of the matrix (0 all OK, 1 some run not OK, 2 matrix error, 3 refused by a precheck).
++# Words (any order): dryrun (prechecks reported, not enforced, then -PlanOnly; no game), allowhidden.
+ $ErrorActionPreference = 'Stop'
+ $words = @($args | ForEach-Object { "$_".ToLower().TrimStart('-') })
+ $DryRun = $words -contains 'dryrun'; $AllowHidden = $words -contains 'allowhidden'
+ $kit = $PSScriptRoot
+ $ws = (Resolve-Path (Join-Path $kit '..\..\..')).Path
+-$matrix = Join-Path $kit 'matrix-s5-baseline.json'
+-$rm = Join-Path $kit 'run-matrix.ps1'
++$matrix = Join-Path $kit 'matrix-ab6.json'
++$rm = Join-Path $kit 'ab6-run-matrix.ps1'
+ $vb = Join-Path $ws 'build\agent2\session3\verify-bins.py'
+ New-Item -ItemType Directory -Force -Path (Join-Path $kit 'logs') | Out-Null
+ $stamp = Get-Date -Format yyyyMMdd-HHmm
+-$log = Join-Path $kit "logs\window-s5-$(if ($DryRun) { 'dryrun-' })$stamp.txt"
+-function Say([string]$s) { $l = "[window-s5 $(Get-Date -Format HH:mm:ss)] $s"; Write-Host $l; Add-Content -LiteralPath $log -Value $l }
++$log = Join-Path $kit "logs\window-ab6-$(if ($DryRun) { 'dryrun-' })$stamp.txt"
++function Say([string]$s) { $l = "[window-ab6 $(Get-Date -Format HH:mm:ss)] $s"; Write-Host $l; Add-Content -LiteralPath $log -Value $l }
+ function Run-Logged([string]$exe, [string[]]$argv) {
+     $ErrorActionPreference = 'Continue'   # native stderr through 2>&1 must not throw (PS 5.1)
+     & $exe @argv 2>&1 | ForEach-Object { $l = "$_"; Write-Host $l; Add-Content -LiteralPath $log -Value $l }
+     $LASTEXITCODE
+ }
+-# Pinned bins: MANIFEST.txt sha256 (build\agent2\final2\BIN-PINS.md; native4bp: Overseer 17:51, M16/Agent 2 board run 2 #1,
+-# exe FA761654, native GPU fingerprint 39129c4c059be5f0).
++# Pinned bins: MANIFEST.txt sha256 (Overseer 2026-11-26 12:27): native6pack exe F5816ABE, fp e5c874ca2b87a59d;
++# native4bp (= bin-native MANIFEST) exe FA761654, fp 39129c4c059be5f0.
+ $pins = @(
+-    [pscustomobject]@{ bin = 'build\agent2\devfinal2-bin'; pin = '4A4A13EDFBFF6A5F32798837A4156256A5A58A2C44579F272B5147768E50982D' },
+-    [pscustomobject]@{ bin = 'build\agent2\nativefinal2-bin'; pin = '4E5E2620F38F7D09E064FB191BA396D7149B27A593C5158EF317CB2D9A31A163' },
++    [pscustomobject]@{ bin = 'build\agent16\pack\native6pack-bin'; pin = '6D841C1E7D03B8A40B595E6ABDBBA02ACA4F478587623F6CC530FFA5E5BFD9A6' },
+     [pscustomobject]@{ bin = 'build\agent16\pack\native4bp-bin'; pin = 'C518152026695279993085A8497E7B14D318C1DFF54B57F2767670B90A7AA690' })
+-Say "S5 baseline window $(if ($DryRun) { 'DRY RUN (no game)' } else { 'REAL RUN' }); matrix $matrix"
+-Say "WS $ws; matrix sha256 $((Get-FileHash -LiteralPath $matrix -Algorithm SHA256).Hash.Substring(0,16)); run-matrix sha256 $((Get-FileHash -LiteralPath $rm -Algorithm SHA256).Hash.Substring(0,16))"
++Say "AB6 window $(if ($DryRun) { 'DRY RUN (no game)' } else { 'REAL RUN' }); matrix $matrix"
++Say "WS $ws; matrix sha256 $((Get-FileHash -LiteralPath $matrix -Algorithm SHA256).Hash.Substring(0,16)); runner sha256 $((Get-FileHash -LiteralPath $rm -Algorithm SHA256).Hash.Substring(0,16))"
+ 
+ $fail = @(); $refuse = @()
+-# Rated files: PINS-S5.txt (sha256 + path relative to this folder). RUN-WINDOW-S5.cmd pins PINS-S5.txt itself and checks
++# Rated files: PINS-AB6.txt (sha256 + path relative to this folder). RUN-AB6.cmd pins PINS-AB6.txt itself and checks
+ # every line before it starts this script; this repeats the per-file check so a direct start is held to it too.
+-$pinsFile = Join-Path $kit 'PINS-S5.txt'
++$pinsFile = Join-Path $kit 'PINS-AB6.txt'
+ if (-not (Test-Path -LiteralPath $pinsFile)) { $fail += "missing $pinsFile" }
+ else {
+     foreach ($l in @(Get-Content -LiteralPath $pinsFile)) {
+@@ -43,13 +43,23 @@ else {
+         if (-not (Test-Path -LiteralPath $pf -PathType Leaf)) { $refuse += "rated file missing: $($Matches[2].Trim())" }
+         elseif ((Get-FileHash -LiteralPath $pf -Algorithm SHA256).Hash -ne $want) { $refuse += "rated file changed: $($Matches[2].Trim()) (sha256 is not $($want.Substring(0,16)))" }
+     }
+-    Say "rated files: PINS-S5.txt sha256 $((Get-FileHash -LiteralPath $pinsFile -Algorithm SHA256).Hash.Substring(0,16)), $(@(Get-Content -LiteralPath $pinsFile | Where-Object { $_ -match '^[0-9A-Fa-f]{64}\s' }).Count) files checked"
++    Say "rated files: PINS-AB6.txt sha256 $((Get-FileHash -LiteralPath $pinsFile -Algorithm SHA256).Hash.Substring(0,16)), $(@(Get-Content -LiteralPath $pinsFile | Where-Object { $_ -match '^[0-9A-Fa-f]{64}\s' }).Count) files checked"
+ }
+-foreach ($p in @($matrix, $rm, (Join-Path $kit 'run-timing.ps1'), (Join-Path $kit 'score3d.py'), $vb, (Join-Path $ws 'harness\routes\attract-long.txt'), (Join-Path $ws 'harness\nvml.cs'), (Join-Path $ws 'build\agent3\vpad\xinput1_4.dll'))) {
++$htoml = Join-Path $ws 'harness\legodimensions.toml'
++$pbtoml = Join-Path $ws 'build\agent2\s5\native-fsr1\perf-bilinear.toml'
++foreach ($p in @($matrix, $rm, (Join-Path $kit 'run-timing.ps1'), (Join-Path $kit 'score3d.py'), $vb, (Join-Path $ws 'harness\routes\attract-long.txt'), (Join-Path $ws 'harness\nvml.cs'), (Join-Path $ws 'build\agent3\vpad\xinput1_4.dll'), $htoml, $pbtoml)) {
+     if (-not (Test-Path -LiteralPath $p)) { $fail += "missing $p" }
+ }
+ foreach ($b in $pins) { foreach ($f in @('legodimensions.exe', 'MANIFEST.txt')) { $p = Join-Path (Join-Path $ws $b.bin) $f; if (-not (Test-Path -LiteralPath $p)) { $fail += "missing $p" } } }
+ if ($fail.Count) { $fail | ForEach-Object { Say "FAIL $_" }; exit 2 }
++# AB6: the run toml (common.ps1 Write-RunToml: harness toml, present_effect line replaced by the arm's toml value) must
++# equal perf-bilinear.toml apart from user_data_root (set per run); line endings and trailing blanks normalised.
++$ht = [IO.File]::ReadAllText($htoml)
++$ht = [regex]::Replace($ht, '(?m)^present_effect[ \t]*=[^\r\n]*', "present_effect = 'bilinear'")
++$norm = { param($x) ((($x -replace "`r`n", "`n") -split "`n") | Where-Object { $_ -notmatch '^user_data_root[ \t]*=' } | ForEach-Object { $_.TrimEnd() }) -join "`n" }
++$tomlEq = ((& $norm $ht).TrimEnd() -ceq (& $norm ([IO.File]::ReadAllText($pbtoml))).TrimEnd())
++Say "toml: harness legodimensions.toml + present_effect 'bilinear' $(if ($tomlEq) { '== perf-bilinear.toml' } else { 'DIFFERS from perf-bilinear.toml' }) (perf-bilinear sha256 $((Get-FileHash -LiteralPath $pbtoml -Algorithm SHA256).Hash.Substring(0,16)))"
++if (-not $tomlEq) { $refuse += 'run toml would differ from perf-bilinear.toml' }
+ foreach ($b in $pins) {
+     $abs = Join-Path $ws $b.bin
+     $rc = Run-Logged 'python' @('-B', $vb, $abs)
+@@ -80,12 +90,12 @@ if ($refuse.Count) {
+     if (-not $DryRun) { exit 3 }
+ }
+ 
+-$out = Join-Path $kit "matrix\$stamp"
++$out = Join-Path $kit "matrix\ab6-$stamp"
+ $rmArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $rm, '-Matrix', $matrix, '-NoPrompt', '-OutDir', $out)
+ if ($DryRun) { $rmArgs += '-PlanOnly' }
+ Say "START $(Get-Date -Format HH:mm:ss): powershell $($rmArgs -join ' ')"
+ $rc = Run-Logged 'powershell' $rmArgs
+-Say "run-matrix exit $rc$(if (-not $DryRun) { "; out $out (results.csv, summary.md, summary3d.md)" })"
++Say "runner exit $rc$(if (-not $DryRun) { "; out $out (results.csv, summary.md, summary3d.md)" })"
+ if (-not $DryRun -and (Test-Path -LiteralPath (Join-Path $out 'summary3d.md'))) { Get-Content -LiteralPath (Join-Path $out 'summary3d.md') -TotalCount 12 | ForEach-Object { Say $_ } }
+-Say "WINDOW-S5 DONE exit $rc"
++Say "WINDOW-AB6 DONE exit $rc$(if ($DryRun -and $refuse.Count) { " (dry run: $($refuse.Count) precheck note(s) above would REFUSE a real run)" } elseif ($DryRun) { ' (dry run: ALL PASS)' })"
+ exit $rc

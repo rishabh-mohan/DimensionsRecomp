@@ -1,0 +1,357 @@
+diff --git a/build/agent12/s5/ab6/s5_gates.py b/build/agent12/prewarm/s5_gates.py
+index 2496569..3ee765a 100644
+--- a/build/agent12/s5/ab6/s5_gates.py
++++ b/build/agent12/prewarm/s5_gates.py
+@@ -11,7 +11,17 @@ Gates (each PASS / FLAG / VOID / NODATA; run verdict = VOID if any VOID, else FL
+   clean     exit 0, wm_close, no WER / dump / crash event
+   cold      seeded = seed_cache non-null or seed_xenos non-null; VOID if seeded unless --warm. With --warm (AB6 warm
+             per-bin PSO chain): unseeded -> FLAG (cache cold); seed_cache.files != 2 (native-pso.bin +
+-            native-pso-recipes.bin) -> FLAG; seed source run.json bin_dir != run bin_dir -> FLAG; else PASS
++            native-pso-recipes.bin) -> FLAG; seed source bin != run bin -> FLAG; else PASS. "bin" everywhere (renderer,
++            arm grouping, seed source) = run.json seed_pso.stage_from when present, else bin_dir (M10 K-S1)
++            PSO pre-warm seed (prewarm A/B, M10 D10): seed_pso = run.json {path, sha256, bytes[, recipes, fp]} or null;
++            a native-pso-seed.bin or native-pso-seed\\*.bin next to the run's exe counts as a seed even without a record.
++            A PSO-seeded run is never cold ("cold-cache + seed"): VOID unless --pso-seeded; with --pso-seeded an
++            unseeded run -> FLAG, a seed file without record / record without file / sha or bytes mismatch -> FLAG.
++            cache_class per run: cold | cold+seed | warm | warm+seed (compare cold to cold, warm to warm)
++            Prewarm kit (gameplay-run.ps1, M3): seed_pso {mode seed|warm, path, sha256, bytes, fp, recipes, fp_expected,
++            warm_from, stage, stage_from, files}; mode warm (psowarm) = cache staged from warm_from -> a warm run (VOID
++            unless --warm; source bin != run bin -> FLAG); a mode-warm record with no seed file (sha256 null) is not
++            seeded. No seed_pso key but a seed_pso.json in the run dir (kit fallback) -> used, FLAG.
+   3d        first >=thr3d frame exists; anchor (>=anchor draws) exists; anchor sustain; anchor-to-last-press time
+   span      window covered (+ --margin s before the close); window must not run past the end of the attract 3D
+             (low-band or flat-draws detector): past >= 5 s -> VOID, 0-5 s -> FLAG
+@@ -79,6 +89,94 @@ def find_key(obj, names):
+     return None
+ 
+ 
++def bin_of(run):
++    """The run's real bin dir: seed_pso.stage_from when present (M10 K-S1: in PSO runs run.json bin_dir is the deleted
++    per-run pso-stage-<stamp>\\\\<arm copy> dir), else bin_dir."""
++    sp = run.get('seed_pso') if isinstance(run, dict) else None
++    if isinstance(sp, dict) and sp.get('stage_from') not in (None, ''):
++        return sp.get('stage_from')
++    return (run or {}).get('bin_dir')
++
++
++def load_run(rd):
++    """run.json; when it has no seed_pso key, the kit's fallback seed_pso.json (gameplay-run.ps1 Add-PsoRecord: written
++    when run.json did not parse with the record) is used and marked seed_pso_from_file."""
++    run = rjson(os.path.join(str(rd), 'run.json'))
++    f = os.path.join(str(rd), 'seed_pso.json')
++    if 'seed_pso' not in run and os.path.isfile(f):
++        try:
++            run['seed_pso'], run['seed_pso_from_file'] = rjson(f), True
++        except ValueError:
++            run['seed_pso'], run['seed_pso_from_file'] = 'unreadable seed_pso.json', True
++    return run
++
++
++def pso_warm_from(run):
++    """psowarm runs (seed_pso mode warm): the source run dir whose cache\\\\ (and seed, if any) was staged, else None."""
++    sp = run.get('seed_pso')
++    if isinstance(sp, dict) and str(sp.get('mode') or '').lower() == 'warm':
++        return sp.get('warm_from') or sp.get('path') or '?'
++    return None
++
++
++def pso_seed_state(rd, run):
++    """PSO pre-warm seed of a run (M10 D10): run.json seed_pso {path, sha256, bytes[, recipes, fp]} or null, plus any
++    native-pso-seed.bin / native-pso-seed\\*.bin found next to the run's exe (or in the run dir). Returns
++    {'seeded', 'record', 'found', 'problems'}; seeded = a record or any seed file (a stray seed dir counts)."""
++    sp = run.get('seed_pso')
++    dirs = []
++    for d in (os.path.dirname(str(run.get('exe') or '')), rd):
++        if d and os.path.isdir(d) and os.path.normcase(os.path.abspath(d)) not in [os.path.normcase(os.path.abspath(x)) for x in dirs]:
++            dirs.append(d)
++    found = []
++    for d in dirs:
++        f = os.path.join(d, 'native-pso-seed.bin')
++        if os.path.isfile(f):
++            found.append(f)
++        sd = os.path.join(d, 'native-pso-seed')
++        if os.path.isdir(sd):
++            bins = [os.path.join(sd, x) for x in sorted(os.listdir(sd)) if x.lower().endswith('.bin')]
++            found += bins if bins else [sd + '\\ (empty dir)']
++    prob = []
++    rec_seed = bool(sp)
++    if sp is not None and not isinstance(sp, dict):
++        prob.append('seed_pso not an object (%r)' % (sp,))
++    elif isinstance(sp, dict):
++        # psowarm from an unseeded run (W0): a record with mode warm and no seed file (sha256 null, no
++        # native-pso-seed.bin in files) stages only cache\\; it is not a seeded run
++        names = [str((x or {}).get('name', '')).lower() for x in (sp.get('files') or []) if isinstance(x, dict)]
++        rec_seed = (str(sp.get('mode') or 'seed').lower() != 'warm' or sp.get('sha256') not in (None, '')
++                    or 'native-pso-seed.bin' in names)
++        if not rec_seed:
++            if found:
++                prob.append('seed file(s) but seed_pso (mode warm) staged no seed: %s' % ', '.join(found))
++    if isinstance(sp, dict) and rec_seed:
++        miss = [k for k in ('path', 'sha256', 'bytes') if sp.get(k) in (None, '')]
++        if miss:
++            prob.append('seed_pso missing %s' % ','.join(miss))
++        p = sp.get('path')
++        cand = [x for x in ([str(p)] if p else []) + [os.path.join(d, 'native-pso-seed.bin') for d in dirs] if os.path.isfile(x)]
++        if not cand:
++            prob.append('seed_pso file not found (%s)' % p)
++        else:
++            f = cand[0]
++            if sp.get('bytes') not in (None, '') and fnum(sp.get('bytes')) != os.path.getsize(f):
++                prob.append('seed bytes %s != file %d' % (sp.get('bytes'), os.path.getsize(f)))
++            elif sp.get('sha256') and os.path.getsize(f) <= (256 << 20):
++                import hashlib
++                h = hashlib.sha256()
++                with open(f, 'rb') as fh:
++                    for b in iter(lambda: fh.read(1 << 20), b''):
++                        h.update(b)
++                if h.hexdigest().upper() != str(sp.get('sha256')).upper():
++                    prob.append('seed sha256 %s != file %s' % (str(sp.get('sha256'))[:8], h.hexdigest().upper()[:8]))
++    elif found and sp is None:
++        prob.append('seed file(s) without a seed_pso record: %s' % ', '.join(found))
++    if run.get('seed_pso_from_file'):
++        prob.append('seed_pso read from seed_pso.json (run.json not patched)')
++    return {'seeded': rec_seed or bool(found), 'record': sp, 'found': found, 'problems': prob}
++
++
+ def p_nearest(sorted_vals, p):
+     return sorted_vals[max(0, math.ceil(p * len(sorted_vals)) - 1)]
+ 
+@@ -134,7 +232,7 @@ def route_presses(route):
+ 
+ 
+ def analyse(rd, a):
+-    run = rjson(os.path.join(rd, 'run.json'))
++    run = load_run(rd)
+     perf = rcsv(os.path.join(rd, 'perf.csv')) or []
+     # native frame metrics: run-timing.ps1 -Frames native writes native-frames.csv (rt L274), run-game.ps1 writes
+     # frames.csv; try both (as score3d.py load_frames), first one with interval_ms + draw_calls wins
+@@ -147,7 +245,8 @@ def analyse(rd, a):
+     gpu = rcsv(os.path.join(rd, 'gpu.csv'))
+     inp = rcsv(os.path.join(rd, 'input.csv')) or []
+     sysr = rcsv(os.path.join(rd, 'sys.csv'))
+-    out = {'run_dir': rd, 'tag': run.get('tag'), 'bin_dir': run.get('bin_dir'), 'gates': {}, 'info': {}}
++    out = {'run_dir': rd, 'tag': run.get('tag'), 'bin_dir': bin_of(run), 'bin_dir_raw': run.get('bin_dir'), 'gates': {},
++           'info': {}}
+     G, I = out['gates'], out['info']
+ 
+     ft = [fnum(r.get('frame_time_us'), 0.0) / 1000.0 for r in perf]
+@@ -157,7 +256,7 @@ def analyse(rd, a):
+     if no_perf:  # no perf.csv rows: frame times from the native csv interval_ms (offset 0)
+         ft = [fnum(r.get('interval_ms'), 0.0) for r in frames]
+     if renderer == 'auto':
+-        renderer = 'native' if (frames is not None and not any(pd)) or 'native' in str(run.get('bin_dir', '')).lower() else 'xenos'
++        renderer = 'native' if (frames is not None and not any(pd)) or 'native' in str(bin_of(run) or '').lower() else 'xenos'
+     out['renderer'] = renderer
+     foff = 1
+     if renderer == 'native' and frames:
+@@ -241,11 +340,13 @@ def analyse(rd, a):
+     # AB6 (run-timing 72B8C69C): seed_cache = null, or {requested=<source run dir>, source_dir, recipes_only, dest,
+     # files=[{name, source, bytes, sha256}] x2}; seed_xenos = the -SeedCache string when seeded (xenos and native)
+     sc, sx = run.get('seed_cache'), run.get('seed_xenos')
+-    seeded = isinstance(sc, dict) or bool(sc) or sx not in (None, '', False)
++    pw_from = pso_warm_from(run)   # prewarm kit psowarm: the cache is staged from a source run (warm), seed_cache null
++    seeded = isinstance(sc, dict) or bool(sc) or sx not in (None, '', False) or pw_from is not None
+     if not seeded:
+         G['cold'] = gate('FLAG' if a.warm else 'PASS', 'unseeded (cache cold) in a --warm set' if a.warm else 'unseeded (cold)')
+     elif not a.warm:
+-        G['cold'] = gate('VOID', 'seeded: %s' % ((sc or {}).get('requested') if isinstance(sc, dict) else (sc or sx),))
++        G['cold'] = gate('VOID', 'seeded: %s' % ((sc or {}).get('requested') if isinstance(sc, dict) else (sc or sx or
++                                                                                                           'psowarm %s' % pw_from),))
+     else:
+         w, src = [], None
+         if isinstance(sc, dict):
+@@ -256,15 +357,40 @@ def analyse(rd, a):
+             elif names != ['native-pso-recipes.bin', 'native-pso.bin']:
+                 w.append('seed_cache files %s' % names)
+             if src:
+-                sb = rjson(os.path.join(str(src), 'run.json')).get('bin_dir')
++                sb = bin_of(load_run(src))
++                rb = bin_of(run)
+                 bb = lambda p: os.path.basename(str(p).replace('/', '\\').rstrip('\\')).lower()
+-                if sb and run.get('bin_dir') and bb(sb) != bb(run.get('bin_dir')):
+-                    w.append('seed source bin %s != run bin %s' % (bb(sb), bb(run.get('bin_dir'))))
++                if sb and rb and bb(sb) != bb(rb):
++                    w.append('seed source bin %s != run bin %s' % (bb(sb), bb(rb)))
+         elif sc:
+             src = sc; w.append('seed_cache not an object (no file list)')
+-        else:  # seed_xenos only (xenos -SeedCache runs without a seed_cache record)
+-            src = sx
++        else:  # seed_xenos only (xenos -SeedCache runs without a seed_cache record), or a psowarm run
++            src = sx or 'psowarm %s' % pw_from
++            if not sx and pw_from not in (None, '?'):
++                sb, rb = bin_of(load_run(pw_from)), bin_of(run)
++                bb = lambda p: os.path.basename(str(p).replace('/', '\\').rstrip('\\')).lower()
++                if sb and rb and bb(sb) != bb(rb):
++                    w.append('psowarm source bin %s != run bin %s' % (bb(sb), bb(rb)))
+         G['cold'] = gate('FLAG' if w else 'PASS', '; '.join(w + ['seeded from %s' % src]))
++    # PSO pre-warm seed term (M10 D10): a PSO-seeded run is never cold
++    ps = pso_seed_state(rd, run)
++    out['pso_seed'] = ps
++    if ps['seeded'] and not a.pso_seeded:
++        st2, why2 = 'VOID', 'PSO seed present (cold-cache + seed, never cold): %s%s' % (
++            (ps['record'] or {}).get('path') if isinstance(ps['record'], dict) else ', '.join(ps['found']),
++            '; ' + '; '.join(ps['problems']) if ps['problems'] else '')
++    elif ps['seeded']:
++        st2, why2 = ('FLAG' if ps['problems'] else 'PASS'), '; '.join(ps['problems'] + ['PSO seed %s' % (
++            (ps['record'] or {}).get('path') if isinstance(ps['record'], dict) else ', '.join(ps['found']))])
++    elif a.pso_seeded:
++        st2, why2 = 'FLAG', 'no PSO seed in a --pso-seeded set'
++    else:
++        st2, why2 = 'PASS', None
++    if why2:
++        c = G['cold']
++        G['cold'] = gate(max(c['status'], st2, key=lambda s: ORDER[s]), '%s; %s' % (c['why'], why2))
++    out['cache_class'] = ('warm' if seeded else 'cold') + ('+seed' if ps['seeded'] else '')
++    I['cache_class'] = out['cache_class']
+ 
+     # ---- 3D / anchor ----
+     i3d = next((i for i, d in enumerate(dr) if d >= a.thr3d), None)
+@@ -689,6 +815,7 @@ def parser():
+     p.add_argument('--route', default=None)
+     p.add_argument('--renderer', choices=['auto', 'xenos', 'native'], default='auto')
+     p.add_argument('--warm', action='store_true')
++    p.add_argument('--pso-seeded', action='store_true', help='prewarm C1 set: runs carry a PSO seed (seed_pso)')
+     p.add_argument('--json', default=None)
+     p.add_argument('--selftest', action='store_true')
+     return p
+@@ -799,6 +926,46 @@ def selftest():
+               for n in ('native-pso.bin', 'native-pso-recipes.bin')[:nfiles]]
+         return {'seed_xenos': src, 'params': {'seed_cache': src},
+                 'seed_cache': {'requested': src, 'source_dir': src + '\\cache', 'recipes_only': False, 'dest': 'd', 'files': fl}}
++    # prewarm seed_pso shape (M10 D10 / Overseer 14:47): {path, sha256, bytes} (+ recipes, fp); seed staged next to the exe
++    import hashlib
++    SEED = b'PSOSEED!' * 64
++    def pso_rec(sha=None, nbytes=None, stage_from=None, bin_dir=None):
++        r = {'seed_pso': {'path': 'native-pso-seed.bin', 'sha256': sha or hashlib.sha256(SEED).hexdigest().upper(),
++                          'bytes': len(SEED) if nbytes is None else nbytes, 'recipes': 1132, 'fp': 'e5c874ca2b87a59d'}}
++        if stage_from:
++            r['seed_pso']['stage_from'] = stage_from
++        if bin_dir:
++            r['bin_dir'] = bin_dir
++        return r
++    # M10 K-S1: PSO runs have bin_dir = deleted per-run stage; the real bin is seed_pso.stage_from
++    src_stg, src_stg_other = os.path.join(td, '_src_stg'), os.path.join(td, '_src_stg_other')
++    for sdir, b in ((src_stg, 'x\\nativefinal2-bin'), (src_stg_other, 'x\\native6pack-bin')):
++        os.makedirs(sdir, exist_ok=True)
++        with open(os.path.join(sdir, 'run.json'), 'w') as f:
++            json.dump(dict({'tag': os.path.basename(sdir)}, **pso_rec(stage_from=b, bin_dir='k\\pso-stage-0\\stage')), f)
++    def stg_run(src, n):
++        return dict(seed_rec(src), **pso_rec(stage_from='x\\nativefinal2-bin', bin_dir='k\\pso-stage-%d\\stage' % n))
++    def pw_rec(src, seed=True, n=5):   # kit psowarm record (gameplay-run.ps1 L285-288)
++        fl = [{'name': 'cache\\' + x, 'source': src + '\\cache\\' + x, 'bytes': 1000, 'sha256': 'AB' * 32}
++              for x in ('native-pso.bin', 'native-pso-recipes.bin')]
++        sha = hashlib.sha256(SEED).hexdigest().upper() if seed else None
++        if seed:
++            fl.insert(0, {'name': 'native-pso-seed.bin', 'source': src + '\\native-pso-seed.bin', 'bytes': len(SEED),
++                          'sha256': sha})
++        return {'bin_dir': 'k\\pso-stage-%d\\stage' % n, 'seed_cache': None, 'seed_xenos': None,
++                'seed_pso': {'mode': 'warm', 'arm': 'W1', 'cold': False, 'path': src, 'sha256': sha,
++                             'bytes': len(SEED) if seed else None, 'fp': None, 'shaders': None, 'recipes': None,
++                             'fp_expected': 'e5c874ca2b87a59d', 'warm_from': src, 'stage': 'k\\pso-stage-%d\\stage' % n,
++                             'stage_from': 'x\\nativefinal2-bin', 'files': fl}}
++    def put_seed_json(d):
++        with open(os.path.join(d, 'seed_pso.json'), 'w') as f:
++            json.dump(pso_rec(stage_from='x\\nativefinal2-bin')['seed_pso'], f)
++        put_seed(d)
++    def put_seed(d, sub=False):
++        if sub:
++            os.makedirs(os.path.join(d, 'native-pso-seed'), exist_ok=True)
++        with open(os.path.join(d, 'native-pso-seed', 'a.bin') if sub else os.path.join(d, 'native-pso-seed.bin'), 'wb') as f:
++            f.write(SEED)
+     cases = [
+         ('good', dict(draws_fn=d3, n=17000), {'verdict': 'PASS'}),
+         ('short', dict(draws_fn=d3, n=10000), {'span': 'VOID'}),
+@@ -861,12 +1028,61 @@ def selftest():
+                              run_extra={'effective_cap': 240}), {'cap': 'PASS'}, ['--native-default-ok']),
+         ('natdef240', dict(draws_fn=d3, n=40000, ft_ms=6.0, native=True, frames_name='native-frames.csv',
+                            run_extra={'effective_cap': 240}), {'cap': 'VOID'}),
++        # prewarm A/B seed_pso term (M10 D10): seeded runs are never cold
++        ('PWnoseed', dict(draws_fn=d3, n=17000, run_extra={'seed_pso': None}), {'cold': 'PASS', 'class': 'cold'}),
++        ('PWseedvoid', dict(draws_fn=d3, n=17000, run_extra=pso_rec(), post=put_seed), {'cold': 'VOID', 'class': 'cold+seed'}),
++        ('PWseedok', dict(draws_fn=d3, n=17000, run_extra=pso_rec(), post=put_seed), {'cold': 'PASS', 'verdict': 'PASS',
++                                                                                       'class': 'cold+seed'}, ['--pso-seeded']),
++        ('PWstray', dict(draws_fn=d3, n=17000, run_extra={'seed_pso': None}, post=put_seed), {'cold': 'FLAG', 'class': 'cold+seed'},
++         ['--pso-seeded']),
++        ('PWstraydir', dict(draws_fn=d3, n=17000, post=lambda d: put_seed(d, sub=True)), {'cold': 'VOID', 'class': 'cold+seed'}),
++        ('PWshabad', dict(draws_fn=d3, n=17000, run_extra=pso_rec(sha='00' * 32), post=put_seed), {'cold': 'FLAG'}, ['--pso-seeded']),
++        ('PWbytesbad', dict(draws_fn=d3, n=17000, run_extra=pso_rec(nbytes=7), post=put_seed), {'cold': 'FLAG'}, ['--pso-seeded']),
++        ('PWnofile', dict(draws_fn=d3, n=17000, run_extra=pso_rec()), {'cold': 'FLAG'}, ['--pso-seeded']),
++        ('PWnoseedflag', dict(draws_fn=d3, n=17000), {'cold': 'FLAG', 'class': 'cold'}, ['--pso-seeded']),
++        ('PWwarmseed', dict(draws_fn=d3, n=40000, ft_ms=6.0, native=True, frames_name='native-frames.csv',
++                            run_extra=dict(seed_rec(src_same), **pso_rec()), post=put_seed),
++         {'cold': 'PASS', 'class': 'warm+seed'}, ['--warm', '--pso-seeded']),
++        # M10 K-S1: bin = seed_pso.stage_from when present (renderer, arm grouping, seed-source compare)
++        ('KS1bin', dict(draws_fn=d3, n=40000, ft_ms=6.0, native=True, frames_name='native-frames.csv',
++                        run_extra=pso_rec(stage_from='x\\nativefinal2-bin', bin_dir='k\\pso-stage-1\\stage'), post=put_seed),
++         {'cold': 'PASS', 'bin': 'x\\nativefinal2-bin', 'bin_raw': 'k\\pso-stage-1\\stage'}, ['--pso-seeded']),
++        ('KS1nostage', dict(draws_fn=d3, n=40000, ft_ms=6.0, native=True, frames_name='native-frames.csv',
++                            run_extra=pso_rec(bin_dir='k\\pso-stage-1\\stage'), post=put_seed),
++         {'bin': 'k\\pso-stage-1\\stage'}, ['--pso-seeded']),
++        ('KS1src', dict(draws_fn=d3, n=40000, ft_ms=6.0, native=True, frames_name='native-frames.csv',
++                        run_extra=stg_run(src_stg, 2), post=put_seed),
++         {'cold': 'PASS', 'class': 'warm+seed'}, ['--warm', '--pso-seeded']),
++        ('KS1srcother', dict(draws_fn=d3, n=40000, ft_ms=6.0, native=True, frames_name='native-frames.csv',
++                             run_extra=stg_run(src_stg_other, 3), post=put_seed),
++         {'cold': 'FLAG'}, ['--warm', '--pso-seeded']),
++        # prewarm kit psowarm (mode warm): warm cache from warm_from; W0 = record without a seed
++        ('PWW0void', dict(draws_fn=d3, n=40000, ft_ms=6.0, native=True, frames_name='native-frames.csv',
++                          run_extra=pw_rec(src_stg, seed=False)), {'cold': 'VOID', 'class': 'warm'}),
++        ('PWW0warm', dict(draws_fn=d3, n=40000, ft_ms=6.0, native=True, frames_name='native-frames.csv',
++                          run_extra=pw_rec(src_stg, seed=False)), {'cold': 'PASS', 'class': 'warm', 'verdict': 'PASS'},
++         ['--warm']),
++        ('PWW1warm', dict(draws_fn=d3, n=40000, ft_ms=6.0, native=True, frames_name='native-frames.csv',
++                          run_extra=pw_rec(src_stg), post=put_seed),
++         {'cold': 'PASS', 'class': 'warm+seed', 'bin': 'x\\nativefinal2-bin'}, ['--warm', '--pso-seeded']),
++        ('PWW1otherbin', dict(draws_fn=d3, n=40000, ft_ms=6.0, native=True, frames_name='native-frames.csv',
++                              run_extra=pw_rec(src_stg_other), post=put_seed), {'cold': 'FLAG'}, ['--warm', '--pso-seeded']),
++        ('PWW0stray', dict(draws_fn=d3, n=40000, ft_ms=6.0, native=True, frames_name='native-frames.csv',
++                           run_extra=pw_rec(src_stg, seed=False), post=put_seed),
++         {'cold': 'FLAG', 'class': 'warm+seed'}, ['--warm', '--pso-seeded']),
++        ('PWjsonfallback', dict(draws_fn=d3, n=40000, ft_ms=6.0, native=True, frames_name='native-frames.csv',
++                                post=put_seed_json), {'cold': 'FLAG', 'class': 'cold+seed', 'bin': 'x\\nativefinal2-bin'},
++         ['--pso-seeded']),
+     ]
+     for c in cases:
+         name, kw, exp = c[0], c[1], c[2]
+         aa = parser().parse_args(['--span', '120', '--cap', 'none'] + (c[3] if len(c) > 3 else []))
+         rd = os.path.join(td, name)
++        kw = dict(kw)
++        post = kw.pop('post', None)
+         _mk(rd, **kw)
++        if post:
++            post(rd)
+         try:
+             r = analyse(rd, aa)
+             set_rules([r], aa)
+@@ -884,6 +1100,12 @@ def selftest():
+                 return str(r['info'].get('draws_source', '')).startswith('native-frames.csv')
+             if k == 'util100':
+                 return r['gates']['thermal'].get('util_gpu') == 100
++            if k == 'class':
++                return r.get('cache_class')
++            if k == 'bin':
++                return r.get('bin_dir')
++            if k == 'bin_raw':
++                return r.get('bin_dir_raw')
+             return r['gates'][k]['status']
+         got = {k: val(k) for k in exp}
+         good = got == exp
+@@ -914,6 +1136,18 @@ def selftest():
+     good = got == ['PASS'] * 4 + ['FLAG']
+     ok &= good
+     print('%-12s %s got %s' % ('thermal-set', 'ok ' if good else 'BAD', got))
++    # K-S1: PSO runs with distinct pso-stage-* bin_dirs but one stage_from form one arm (thermal outlier rule applies)
++    rs = []
++    for i, thr in enumerate(('0x20', '0x20', '0x20', '0x20', '0x0')):
++        rd = os.path.join(td, 'ks1arm%d' % i)
++        _mk(rd, draws_fn=d3, n=17000, gpu_thr=thr,
++            run_extra=pso_rec(stage_from='x\\devfinal2-bin', bin_dir='k\\pso-stage-%d\\stage' % i))
++        rs.append(analyse(rd, a))
++    set_rules(rs, a)
++    got = [r['gates']['thermal']['status'] for r in rs]
++    good = got == ['PASS'] * 4 + ['FLAG']
++    ok &= good
++    print('%-12s %s got %s' % ('ks1-arm-set', 'ok ' if good else 'BAD', got))
+     # --runs-root scored filter: run-matrix dir names <HHmm>-<tag>[-r<i> on collision]; tag read from run.json
+     rr = os.path.join(td, 'runsroot')
+     for dn, tag in (('1840-cold-ship60', 'cold-ship60'), ('1840-cold-ship60-r2', 'cold-ship60'), ('1846-warm1-nat60', 'warm1-nat60'),

@@ -1,0 +1,61 @@
+﻿diff --git "a/test\\test_prewarm1-revb-13557F1D.py" "b/test\\test_prewarm1.py"
+index c93d92e..7f1b7fc 100644
+--- "a/test\\test_prewarm1-revb-13557F1D.py"
++++ "b/test\\test_prewarm1.py"
+@@ -4,7 +4,8 @@
+ # fp scripts + python recompute (CTL must give e5c874ca2b87a59d), recompile.py --dry-run for CTL and ON, rev b: two
+ # calls per variant, group b with -fno-file-reproducible (writes the
+ # exact commands, compiles nothing) + the include/macro/source gates on them + deps_cmd, relink.py --dry-run with the
+-# replace files (the keys must match the ninja edge), parse_deps / norm_dep / deps_gates on synthetic data, wr() guard.
++# replace files (the keys must match the ninja edge), parse_deps / norm_dep / deps_gates on synthetic data, wr() guard;
++# rev c: lock-free git (argv/env + .git mtime unchanged) and RB-N1 (forced early stop -> end checks in finally).
+ import datetime, importlib.util, os, re, subprocess, sys
+ 
+ sys.dont_write_bytecode = True
+@@ -148,6 +149,46 @@ except SystemExit:
+     check('wr() refuses build\\agent2\\prewarm1-binX (prefix trick)', True)
+ check('listing() ignores the 3 output names', not any(x.startswith(i) for x in m.listing([r'build\agent2'])
+                                                       for i in m.WATCH_IGNORE))
++# 5. rev c: repo-state git calls are lock-free (no index refresh -> DimensionsRecomp\.git mtime unchanged)
++seen = []
++real_run = m.subprocess.run
++m.subprocess.run = lambda cmd, **kw: (seen.append((cmd, kw.get('env') or {})), real_run(cmd, **kw))[1]
++try:
++    g0 = m.listing([r'DimensionsRecomp'])
++    rsa, rsb = m.repo_state(), m.repo_state()
++    g1 = m.listing([r'DimensionsRecomp'])
++finally:
++    m.subprocess.run = real_run
++check('git(): every call has --no-optional-locks before the subcommand and GIT_OPTIONAL_LOCKS=0 (%d calls)' % len(seen),
++      len(seen) == 4 and all(c[:2] == ['git', '--no-optional-locks'] and e.get('GIT_OPTIONAL_LOCKS') == '0'
++                             for c, e in seen))
++check('repo_state() x2: equal, and the DimensionsRecomp top-level listing (incl. .git mtime) unchanged',
++      rsa == rsb and rsa['head'].startswith(m.REPO_HEAD) and g0 == g1)
++# 6. RB-N1: an early stop still runs the end checks in finally, before VERDICT FAIL (guards must pass: no game,
++# out dirs absent, pins ok, repo at HEAD). The overlay step is forced to raise; nothing is compiled or staged.
++if os.path.exists(m.OUT_BIN) or os.path.exists(m.OUT_SEED) or m.game_running():
++    check('RB-N1 early-stop run (needs prewarm1-bin/-seed absent and no game)', False)
++else:
++    real_ov, real_pw, tlog = m.build_overlay, m.PW, m.log.path
++
++    def boom(*_a, **_k):
++        raise RuntimeError('test: forced early stop')
++    m.build_overlay, m.PW = boom, T
++    try:
++        rc = m.do_build(type('A', (), {'ctl': True, 'jobs': 2})(), 'rbn1', False)
++    finally:
++        m.build_overlay, m.PW, m.log.path = real_ov, real_pw, tlog
++    bl = [l.split('] ', 1)[1] for l in open(os.path.join(T, 'work-rbn1', 'build-log.txt'), encoding='utf-8').read().splitlines()]
++    i_ec = [k for k, l in enumerate(bl) if l.startswith('=== end checks (finally')]
++    tail = bl[i_ec[0] + 1:] if i_ec else []
++    check('RB-N1: rc 1; "FAIL test: forced early stop", then end checks in finally, then VERDICT FAIL last (%d tail lines)'
++          % len(tail), rc == 1 and 'FAIL test: forced early stop' in bl and len(i_ec) == 1
++          and tail and tail[-1].startswith('VERDICT FAIL') and sum(l.startswith('VERDICT') for l in bl) == 1)
++    check('RB-N1: end-check gates PASS in the tail (repo unchanged, side effects none, pins unchanged)',
++          any(l.startswith('PASS repo unchanged') for l in tail) and any(l.startswith('PASS side effects') for l in tail)
++          and any(l.startswith('PASS pins unchanged at the end') for l in tail)
++          and open(os.path.join(T, 'work-rbn1', 'side-effects.txt'), encoding='utf-8').read().startswith('none:'))
++    check('RB-N1: no output dir created', not os.path.exists(m.OUT_BIN) and not os.path.exists(m.OUT_SEED))
+ nf = sum(not ok for _, ok in res)
+ m.log('expected ON fingerprint %s' % fps.get('on'))
+ m.log('RESULT %d/%d PASS' % (len(res) - nf, len(res)))

@@ -1,0 +1,55 @@
+# M17 phase 3 arm XD3D12: toml-default.toml with gpu_backend='d3d12' (same vk-bin exe; xenos D3D12 backend) for a Vulkan-vs-D3D12 rendering A/B.
+# M17 phase 2, arm DEFAULT: harness/shipped keys (DimensionsRecomp\perf\harness\legodimensions.toml)
+# with gpu_backend='vulkan', vulkan_sparse_shared_memory=false (the N30 has no sparseBinding), framerate_limit=60.
+# d3d12_readback_* are mirrored as vulkan_readback_* (vulkan/command_processor.cpp:50,54).
+# Dropped: native_settings_frontend / native_fsr3 (native-GPU build only). run-game.ps1 sets user_data_root.
+
+# Paths
+game_data_root = '<workspace>\game\disc'
+update_data_root = '<workspace>\game\tu23'
+user_data_root = '<workspace>\game\user'
+hid_mappings_file = '<workspace>\DimensionsRecomp\rexlego\res\gamecontrollerdb.txt'
+
+updates_check = false
+toypad_emulation = true
+
+# Display
+fullscreen = false
+vsync = false
+framerate_limit = 60
+frame_rate = '60'
+present_effect = 'fsr'
+present_fsr_max_upsampling_passes = 1
+present_fsr_quality_mode = 'quality'
+present_fsr_sharpness_reduction = 0.0
+present_dither = true
+swap_post_effect = 'none'
+anisotropic_override = 5
+depth_of_field = false
+texture_cache_memory_limit_render_to_texture = 40
+texture_cache_memory_limit_soft = 400
+texture_cache_memory_limit_hard = 800
+texture_cache_memory_limit_soft_lifetime = 40
+resolution_scale = 1
+
+# Compatibility
+invalid_function_nonfatal = true
+license_mask = 4294967295
+gpu_plugin = 'xenos'
+gpu_backend = 'd3d12'
+vulkan_sparse_shared_memory = false
+gpu_allow_invalid_fetch_constants = true
+clear_memory_page_state = false
+readback_resolve = 'fast'
+readback_resolve_half_pixel_offset = true
+readback_memexport_fast = false
+readback_memexport_batched = false
+readback_memexport_on_demand = false
+readback_resolve_max_kb = 256
+d3d12_readback_memexport = true
+d3d12_readback_resolve = true
+vulkan_readback_memexport = true
+vulkan_readback_resolve = true
+execute_unclipped_draw_vs_on_cpu = true
+primitive_processor_cache_min_indices = 4096
+non_seamless_cube_map = true

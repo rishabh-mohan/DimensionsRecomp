@@ -1,0 +1,22 @@
+shadow kit: <workspace>\build\agent3\prewarm
+D1 old OFF warm-up (fills the shadow bin-native): powershell -File <workspace>\build\agent3\prewarm\shadow-run.ps1 (= old\gameplay-run.ps1) dryrun nativeonly zone
+D2 old OFF: powershell -File <workspace>\build\agent3\prewarm\shadow-run.ps1 (= old\gameplay-run.ps1) dryrun nativeonly zone
+D3 new OFF: powershell -File <workspace>\build\agent3\prewarm\shadow-run.ps1 (= new\gameplay-run.ps1) dryrun nativeonly zone
+D4 new C1 (psoseed= stand-in, WS-relative): powershell -File <workspace>\build\agent3\prewarm\shadow-run.ps1 (= new\gameplay-run.ps1) dryrun nativeonly zone psoseed=build\agent3\prewarm\fixtures\seed-standin-090944-recipes.bin
+D5 new W1 (psowarm= shadow C1 run dir): powershell -File <workspace>\build\agent3\prewarm\shadow-run.ps1 (= new\gameplay-run.ps1) dryrun nativeonly zone psowarm=<workspace>\build\agent3\prewarm\runs\shadow-c1-gps-native
+D1 old OFF warm-up (fills the shadow bin-native): exit 0; [gameplay 15:03:22] DRY RUN ALL PASS (1 refusal note(s): a real run now would refuse)
+D2 old OFF: exit 0; [gameplay 15:04:35] DRY RUN ALL PASS (1 refusal note(s): a real run now would refuse)
+D3 new OFF: exit 0; [gameplay 15:05:49] DRY RUN ALL PASS (1 refusal note(s): a real run now would refuse)
+D4 new C1 (psoseed= stand-in, WS-relative): exit 0; [gameplay 15:07:09] DRY RUN ALL PASS (1 refusal note(s): a real run now would refuse)
+D5 new W1 (psowarm= shadow C1 run dir): exit 0; [gameplay 15:08:28] DRY RUN ALL PASS (1 refusal note(s): a real run now would refuse)
+D2 (old OFF) vs D3 (new OFF) normalised dryrun output: 318 vs 318 lines, 10 differing lines (listed below)
+  => # verify-bins 2026-11-26 15:04:36
+  => # verify-bins 2026-11-26 15:04:39
+  => [watch dry 15:05:41.927] SELFTEST jpg 1588 B; marks in csv 21 (first first-frame@12.70, last end@462.03); names e.g. dry-001-first-frame.jpg
+  => [watch dry 15:05:41.964] SELFTEST led shot rows 2 (zone-t0 alert1-plus05s); names e.g. dry-led-01-zone-t0.jpg
+  => [watch dry 15:05:41.973] SELFTEST ok
+  <= # verify-bins 2026-11-26 15:03:23
+  <= # verify-bins 2026-11-26 15:03:26
+  <= [watch dry 15:04:28.117] SELFTEST jpg 1588 B; marks in csv 21 (first first-frame@12.70, last end@462.03); names e.g. dry-001-first-frame.jpg
+  <= [watch dry 15:04:28.161] SELFTEST led shot rows 2 (zone-t0 alert1-plus05s); names e.g. dry-led-01-zone-t0.jpg
+  <= [watch dry 15:04:28.164] SELFTEST ok

@@ -1,5 +1,5 @@
 @echo off
-rem RUN-MANUAL.cmd - M3 gameplay kit: ONE visible, hand-driven session (native4bp), untimed, NO scripted input.
+rem RUN-MANUAL.cmd - M3 gameplay kit: ONE visible, hand-driven session (native6pack), untimed, NO scripted input.
 rem   RUN-MANUAL.cmd            real run (interactive desktop; bin check ~1-2 min, then the game for 1200 s; self-closing)
 rem   RUN-MANUAL.cmd dryrun     no game: checks, command lines, run-game -DryRun, self-tests; exit 0 = pass (HEAVY I/O:
 rem                             copies + hashes the pinned native bins, ~382 MB)
@@ -14,7 +14,7 @@ rem Kit pins: every file this kit runs or reads as code/data is sha256-pinned he
 rem any mismatch refuses with exit 3 before anything starts. Paths are relative to the WS (three levels up).
 setlocal
 set "GP=%~dp0"
-set "GPPIN_01=82EBF1BCE9E64346D1A0381F4A9C58F46138088B68186FA703A60328C587183B|build\agent3\gameplay\gameplay-run.ps1"
+set "GPPIN_01=505EA89A1534DB502D50836B6D2F95ADAFA39BC2741992E00B68ACF053FD63AA|build\agent3\gameplay\gameplay-run.ps1"
 set "GPPIN_02=4BE7E90E16F08AAA5C7E069442DF8F602E79385FE287A5FA3FD4BD9521A1F776|build\agent3\gameplay\gameplay-watch.ps1"
 set "GPPIN_03=E33DF65402DF053C0DBA5328632A14A0B6B90831EA0E51B1DD319C98501C8F50|build\agent3\gameplay\gameplay_post.py"
 set "GPPIN_04=2C1977DE3652DF2496F57C9D4B10D0E73008871F8DF3B516D62DB52D59004D50|build\agent3\gameplay\gen_gameplay_route.py"

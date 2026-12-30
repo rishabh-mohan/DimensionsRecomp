@@ -1,0 +1,17 @@
+diff --git a/rexglue-sdk/CMakeLists.txt b/rexglue-sdk/CMakeLists.txt
+index 97dcefa..75e7ac9 100644
+--- a/rexglue-sdk/CMakeLists.txt
++++ b/rexglue-sdk/CMakeLists.txt
+@@ -160,6 +160,12 @@ if(NOT WIN32)
+     set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+ endif()
+ 
++if(ANDROID)
++    # NDK r27's libc++ 18 keeps std::jthread/std::stop_token (timer_queue.cpp)
++    # behind the experimental gate; both are header-only there.
++    add_compile_options($<$<COMPILE_LANGUAGE:CXX>:-fexperimental-library>)
++endif()
++
+ # Global compile options
+ add_compile_options(
+     -fno-strict-aliasing

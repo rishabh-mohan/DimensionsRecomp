@@ -1,0 +1,79 @@
+diff --git a/include/rex/graphics/flags.h b/include/rex/graphics/flags.h
+index 2cf24c4..37c053a 100644
+--- a/include/rex/graphics/flags.h
++++ b/include/rex/graphics/flags.h
+@@ -27,6 +27,7 @@ REXCVAR_DECLARE(bool, resolve_resolution_scale_fill_half_pixel_offset);
+ REXCVAR_DECLARE(bool, draw_resolution_scaled_texture_offsets);
+ REXCVAR_DECLARE(std::string, readback_resolve);
+ REXCVAR_DECLARE(bool, readback_resolve_half_pixel_offset);
++REXCVAR_DECLARE(uint32_t, readback_resolve_max_kb);
+ REXCVAR_DECLARE(bool, readback_memexport);
+ REXCVAR_DECLARE(bool, readback_memexport_fast);
+ REXCVAR_DECLARE(bool, occlusion_query_enable);
+diff --git a/src/graphics/command_processor.cpp b/src/graphics/command_processor.cpp
+index 4fec70b..c0530cc 100644
+--- a/src/graphics/command_processor.cpp
++++ b/src/graphics/command_processor.cpp
+@@ -108,6 +108,18 @@ REXCVAR_DEFINE_BOOL(readback_resolve_half_pixel_offset, false, "GPU",
+                     "scaled block during resolve readback downscale")
+     .lifecycle(rex::cvar::Lifecycle::kHotReload);
+ 
++// Ported from our xenia fork (the LEGO Dimensions readback cap). Games typically
++// read back only a small surface - a downsampled luminance target for HDR eye
++// adaptation, say - and never touch the full-screen resolves, so copying those
++// back to the CPU is wasted bandwidth AND it serialises the CPU on the GPU.
++// Shared by all backends (was D3D12-only, so Vulkan read back every resolve).
++REXCVAR_DEFINE_UINT32(readback_resolve_max_kb, 0, "GPU",
++                      "With readback resolves enabled, skip the CPU readback of any "
++                      "resolve larger than this many KB (0 = read back everything). "
++                      "The resolve itself still happens; only the copy to the CPU is "
++                      "skipped.")
++    .lifecycle(rex::cvar::Lifecycle::kHotReload);
++
+ REXCVAR_DEFINE_BOOL(readback_memexport, true, "GPU",
+                     "Enable CPU readback of shader memexport writes for guest memory "
+                     "coherency (can reduce correctness issues, but may add GPU/CPU sync cost)")
+diff --git a/src/graphics/d3d12/command_processor.cpp b/src/graphics/d3d12/command_processor.cpp
+index 8097f38..79dc179 100644
+--- a/src/graphics/d3d12/command_processor.cpp
++++ b/src/graphics/d3d12/command_processor.cpp
+@@ -55,17 +55,7 @@ REXCVAR_DEFINE_BOOL(d3d12_readback_resolve, false, "GPU/D3D12",
+                     "Read render-to-texture results on the CPU")
+     .lifecycle(rex::cvar::Lifecycle::kHotReload);
+ 
+-// Ported from our xenia fork (the LEGO Dimensions readback cap). Games typically
+-// read back only a small surface - a downsampled luminance target for HDR eye
+-// adaptation, say - and never touch the full-screen resolves, so copying those
+-// back to the CPU is wasted bandwidth AND it serialises the CPU on the GPU.
+-// In xenia this single knob was the largest measured FPS win for this title.
+-REXCVAR_DEFINE_UINT32(readback_resolve_max_kb, 0, "GPU/D3D12",
+-                      "With readback resolves enabled, skip the CPU readback of any "
+-                      "resolve larger than this many KB (0 = read back everything). "
+-                      "The resolve itself still happens; only the copy to the CPU is "
+-                      "skipped.")
+-    .lifecycle(rex::cvar::Lifecycle::kHotReload);
++// readback_resolve_max_kb is defined in ../command_processor.cpp (all backends).
+ REXCVAR_DEFINE_BOOL(readback_memexport_batched, false, "GPU/D3D12",
+                     "With memexport readback on and the fast path off, queue each draw's "
+                     "readback and sync with the GPU once, when the guest can observe the "
+diff --git a/src/graphics/vulkan/command_processor.cpp b/src/graphics/vulkan/command_processor.cpp
+index 3790b19..e0faa61 100644
+--- a/src/graphics/vulkan/command_processor.cpp
++++ b/src/graphics/vulkan/command_processor.cpp
+@@ -4415,6 +4415,16 @@ bool VulkanCommandProcessor::IssueCopy_ReadbackResolvePath() {
+     return true;
+   }
+ 
++  // Same cap as D3D12CommandProcessor::IssueCopy_ReadbackResolvePath: the
++  // resolve is done; skip only the CPU copy of large (full-screen) resolves.
++  // Without it the delayed ('fast') copy of the previous resolve with this
++  // address+length lands on write-watched pages that RangeWrittenByGpu just
++  // armed, invalidating the fresh GPU data so it is re-uploaded stale.
++  uint32_t readback_max_kb = REXCVAR_GET(readback_resolve_max_kb);
++  if (readback_max_kb && uint64_t(written_length) > uint64_t(readback_max_kb) * 1024) {
++    return true;
++  }
++
+   if (!memory_->TranslatePhysical(written_address)) {
+     return true;
+   }

@@ -1,0 +1,287 @@
+diff --git a/rexglue-sdk/cmake/rexglue_helpers.cmake b/rexglue-sdk/cmake/rexglue_helpers.cmake
+index 41e6dce..1f5297f 100644
+--- a/rexglue-sdk/cmake/rexglue_helpers.cmake
++++ b/rexglue-sdk/cmake/rexglue_helpers.cmake
+@@ -8,6 +8,19 @@
+ #==========================================================
+ include_guard(GLOBAL)
+ 
++# Headless host entry point (src/ui/headless_main.cpp) instead of the SDL one.
++# Default ON for Android, where SDL video/audio/gamepad need a JavaVM that an
++# executable launched from `adb shell` never has.
++if(ANDROID)
++    set(_rexglue_headless_main_default ON)
++else()
++    set(_rexglue_headless_main_default OFF)
++endif()
++option(REXGLUE_HEADLESS_MAIN
++    "Build host apps with the headless entry point (no SDL window, nop audio/input)"
++    ${_rexglue_headless_main_default})
++unset(_rexglue_headless_main_default)
++
+ function(_rexglue_stage_macos_vulkan_runtime target_name)
+     if(TARGET Vulkan::Loader AND TARGET MoltenVK::MoltenVK)
+         set(_rexglue_vulkan_loader Vulkan::Loader)
+@@ -66,7 +79,8 @@ endfunction()
+ # rexglue_configure_target(<target>) - Host application
+ #
+ # Adds:
+-#   - SDL3 entry point source (windowed_app_main_sdl.cpp)
++#   - SDL3 entry point source (windowed_app_main_sdl.cpp), or headless_main.cpp
++#     plus REXGLUE_HEADLESS=1 when REXGLUE_HEADLESS_MAIN is ON
+ #   - ReXApp base class source (rex_app.cpp)
+ #   - Build-config define for the version stamp
+ #   - $ORIGIN RPATH on UNIX so the host finds librexruntime.so next to itself
+@@ -77,9 +91,20 @@ endfunction()
+ function(rexglue_configure_target target_name)
+     cmake_parse_arguments(ARG "" "" "GPU_PLUGINS" ${ARGN})
+ 
+-    target_sources(${target_name} PRIVATE
+-        ${REXGLUE_SHARE_DIR}/windowed_app_main_sdl.cpp
+-        ${REXGLUE_SHARE_DIR}/rex_app.cpp)
++    if(REXGLUE_HEADLESS_MAIN)
++        # No SDL, no window: headless_main.cpp drives the same ReXApp subclass
++        # (REX_DEFINE_APP), and rex_app.cpp skips presentation and uses the nop
++        # audio/input backends. XE_UI_WINDOWED_APPS_IN_LIBRARY is not forced on
++        # for this target, so REX_DEFINE_APP defines GetWindowedAppCreator.
++        target_sources(${target_name} PRIVATE
++            ${REXGLUE_SHARE_DIR}/headless_main.cpp
++            ${REXGLUE_SHARE_DIR}/rex_app.cpp)
++        target_compile_definitions(${target_name} PRIVATE REXGLUE_HEADLESS=1)
++    else()
++        target_sources(${target_name} PRIVATE
++            ${REXGLUE_SHARE_DIR}/windowed_app_main_sdl.cpp
++            ${REXGLUE_SHARE_DIR}/rex_app.cpp)
++    endif()
+ 
+     target_compile_definitions(${target_name} PRIVATE
+         REXGLUE_BUILD_CONFIG="$<CONFIG>")
+diff --git a/rexglue-sdk/src/ui/headless_main.cpp b/rexglue-sdk/src/ui/headless_main.cpp
+new file mode 100644
+index 0000000..cf2f055
+--- /dev/null
++++ b/rexglue-sdk/src/ui/headless_main.cpp
+@@ -0,0 +1,129 @@
++/**
++ * @file        ui/headless_main.cpp
++ * @brief       Headless entry point (no SDL, no window, no JNI)
++ *
++ * Replaces windowed_app_main_sdl.cpp when the host is configured with
++ * REXGLUE_HEADLESS_MAIN (the default on Android, where SDL's video, audio and
++ * gamepad subsystems need a JavaVM that a plain `adb shell` executable never
++ * gets). The app's ReXApp subclass is created through the same
++ * REX_DEFINE_APP creator and runs the same OnInitialize flow; rex_app.cpp,
++ * compiled with REXGLUE_HEADLESS, skips the window, presenter and ImGui
++ * overlays and uses the nop audio and input backends.
++ *
++ * The UI thread is this thread: a condition-variable loop that runs the
++ * context's pending functions (LaunchModule is one of them) until the app
++ * quits, which happens when the guest main thread exits. SIGINT/SIGTERM
++ * hard-exit after flushing the log, like ReXApp::OnClosing does.
++ *
++ * @license     BSD 3-Clause License
++ *              See LICENSE file in the project root for full license text.
++ */
++
++#include <algorithm>
++#include <chrono>
++#include <condition_variable>
++#include <csignal>
++#include <cstdlib>
++#include <map>
++#include <memory>
++#include <mutex>
++#include <string>
++
++#include <rex/cvar.h>
++#include <rex/logging.h>
++#include <rex/platform.h>
++#include <rex/ui/windowed_app.h>
++#include <rex/ui/windowed_app_context.h>
++
++#if XE_UI_WINDOWED_APPS_IN_LIBRARY
++#error "headless_main.cpp needs GetWindowedAppCreator; build it with REXGLUE_HEADLESS"
++#endif
++
++namespace {
++
++volatile std::sig_atomic_t g_quit_signal = 0;
++
++void OnQuitSignal(int signal) {
++  g_quit_signal = signal;
++}
++
++class HeadlessAppContext final : public rex::ui::WindowedAppContext {
++ public:
++  HeadlessAppContext() = default;
++  ~HeadlessAppContext() override {
++    // Same shutdown contract as the SDL context: drain before going away.
++    ExecutePendingFunctionsFromUIThread();
++  }
++
++  void NotifyUILoopOfPendingFunctions() override {
++    {
++      std::lock_guard<std::mutex> lock(mutex_);
++      pending_ = true;
++    }
++    cv_.notify_one();
++  }
++
++  void PlatformQuitFromUIThread() override {
++    // Called on the UI thread itself, so the loop sees HasQuitFromUIThread()
++    // on its next check; nothing to wake.
++  }
++
++  int RunMainMessageLoop() {
++    while (!HasQuitFromUIThread()) {
++      {
++        std::unique_lock<std::mutex> lock(mutex_);
++        // The timeout only bounds how long a signal goes unnoticed.
++        cv_.wait_for(lock, std::chrono::milliseconds(100), [this] { return pending_; });
++        pending_ = false;
++      }
++      if (g_quit_signal != 0) {
++        int signal = g_quit_signal;
++        REXLOG_INFO("Headless: signal {} received, hard-exiting.", signal);
++        rex::FlushLogging();
++        std::_Exit(128 + signal);
++      }
++      ExecutePendingFunctionsFromUIThread();
++    }
++    return EXIT_SUCCESS;
++  }
++
++ private:
++  std::mutex mutex_;
++  std::condition_variable cv_;
++  bool pending_ = false;
++};
++
++int RunHeadlessApp(int argc, char** argv) {
++  auto remaining = rex::cvar::Init(argc, argv);
++  rex::cvar::ApplyEnvironment();
++  rex::InitLoggingEarly();
++
++  std::signal(SIGINT, OnQuitSignal);
++  std::signal(SIGTERM, OnQuitSignal);
++
++  int result;
++  {
++    HeadlessAppContext app_context;
++    std::unique_ptr<rex::ui::WindowedApp> app = rex::ui::GetWindowedAppCreator()(app_context);
++
++    // Match remaining positional args to the app's expected options.
++    const auto& option_names = app->GetPositionalOptions();
++    std::map<std::string, std::string> parsed;
++    size_t count = std::min(remaining.size(), option_names.size());
++    for (size_t i = 0; i < count; ++i) {
++      parsed[option_names[i]] = remaining[i];
++    }
++    app->SetParsedArguments(std::move(parsed));
++
++    result = app->OnInitialize() ? app_context.RunMainMessageLoop() : EXIT_FAILURE;
++
++    app->InvokeOnDestroy();
++  }
++  return result;
++}
++
++}  // namespace
++
++int main(int argc, char* argv[]) {
++  return RunHeadlessApp(argc, argv);
++}
+diff --git a/rexglue-sdk/src/ui/rex_app.cpp b/rexglue-sdk/src/ui/rex_app.cpp
+index 1a3c13e..9ad49c2 100644
+--- a/rexglue-sdk/src/ui/rex_app.cpp
++++ b/rexglue-sdk/src/ui/rex_app.cpp
+@@ -33,6 +33,11 @@
+ #include <rex/audio/audio_system.h>
+ #include <rex/audio/sdl/sdl_audio_system.h>
+ #include <rex/input/input_system.h>
++#if REXGLUE_HEADLESS
++#include <rex/audio/nop/nop_audio_system.h>
++#include <rex/input/device_assignment.h>
++#include <rex/input/nop/nop_input_driver.h>
++#endif
+ #include <rex/kernel/init.h>
+ #include <rex/string/numeric.h>
+ #include <rex/system.h>
+@@ -236,7 +241,13 @@ bool ReXApp::SetupEnvironment() {
+   if (!user_data_cvar.empty()) {
+     user_dir = user_data_cvar;
+   } else {
++#if REXGLUE_HEADLESS
++    // adb shell has no usable HOME (it is "/"), so the XDG fallback in
++    // GetUserFolder would point at an unwritable /.local/share.
++    user_dir = exe_dir / "user_data";
++#else
+     user_dir = rex::filesystem::GetUserFolder() / GetName();
++#endif
+   }
+ 
+   // Update data: cvar override, or empty (opt-in)
+@@ -425,6 +436,38 @@ bool ReXApp::ConstructRuntime(const PathConfig& paths) {
+ }
+ 
+ bool ReXApp::SetupPresentation() {
++#if REXGLUE_HEADLESS
++  // Headless host (headless_main.cpp): no window, presenter, ImGui overlays or
++  // SDL subsystem of any kind. SDL's Android video/audio/gamepad code needs a
++  // JavaVM that an executable started from `adb shell` never gets, so audio
++  // and input use the nop backends.
++  config_.gpu_plugin = REXCVAR_GET(gpu_plugin);
++  config_.audio_factory = REX_AUDIO_BACKEND(rex::audio::nop::NopAudioSystem);
++  config_.input_factory = [](bool) -> std::unique_ptr<rex::system::IInputSystem> {
++    auto input = std::make_unique<rex::input::InputSystem>(nullptr);
++    input->AddDriver(std::make_unique<rex::input::nop::NopInputDriver>(nullptr, 0));
++    input->SetDeviceAssignment(std::make_unique<rex::input::SlotAssignment>());
++    return input;
++  };
++  config_.kernel_init = rex::kernel::InitializeKernel;
++
++  OnPreSetup(config_);
++
++  // Presentation needs a window; GPU emulation is not wired up headless yet.
++  if (config_.graphics || !config_.gpu_plugin.empty()) {
++    REXLOG_WARN("Headless: ignoring GPU plugin '{}'; running without GPU emulation",
++                config_.gpu_plugin);
++    config_.graphics.reset();
++    config_.gpu_plugin.clear();
++  }
++  // Guest XAM dialogs need an ImGui drawer to ever close; with none they would
++  // hang the calling guest thread. The kernel's `headless` cvar auto-answers.
++  if (!rex::cvar::Query<bool>("headless") && !rex::cvar::SetFlagByName("headless", "true")) {
++    REXLOG_WARN("Headless: could not set the 'headless' cvar; guest dialogs may hang");
++  }
++  REXLOG_INFO("Startup: headless (no window, nop audio/input)");
++  return true;
++#else
+   config_.gpu_plugin = REXCVAR_GET(gpu_plugin);
+   config_.audio_factory = REX_AUDIO_BACKEND(rex::audio::sdl::SDLAudioSystem);
+   config_.input_factory = REX_INPUT_BACKEND(rex::input::CreateDefaultInputSystem);
+@@ -502,6 +545,7 @@ bool ReXApp::SetupPresentation() {
+   }
+ 
+   return true;
++#endif  // REXGLUE_HEADLESS
+ }
+ 
+ void ReXApp::SetupOverlays(rex::ui::Presenter* presenter, rex::ui::ImmediateDrawer* drawer) {
+diff --git a/rexglue-sdk/include/rex/ui/windowed_app.h b/rexglue-sdk/include/rex/ui/windowed_app.h
+index 50638d6..9c7b247 100644
+--- a/rexglue-sdk/include/rex/ui/windowed_app.h
++++ b/rexglue-sdk/include/rex/ui/windowed_app.h
+@@ -24,8 +24,10 @@
+ #include <rex/platform.h>
+ #include <rex/ui/windowed_app_context.h>
+ 
+-#if REX_PLATFORM_ANDROID
+-// Multiple apps in a single library instead of separate executables.
++#if REX_PLATFORM_ANDROID && !defined(REXGLUE_HEADLESS)
++// Multiple apps in a single library instead of separate executables. Not for
++// the headless executable (REXGLUE_HEADLESS), whose headless_main.cpp needs
++// GetWindowedAppCreator like the desktop SDL main.
+ #define XE_UI_WINDOWED_APPS_IN_LIBRARY 1
+ #endif
+ 

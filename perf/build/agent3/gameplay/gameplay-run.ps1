@@ -28,18 +28,41 @@
 #                explore / xenosonly or without nativeonly): the native arm runs build\agent16\pack\native6pack-bin (MANIFEST
 #                6D841C1E..D9A6, fp e5c874ca2b87a59d) from its own copy bin-native6 (bin-native and bin-native5 are not touched),
 #                tag gp6-native, trace dir trace-native6-<stamp>, post --expect-fp e5c874ca2b87a59d.
-#                Without cand5 / cand6 nothing changes (native4bp-bin, bin-native, gp-native, trace-native-<stamp>, 39129c4c).
+#                Without cand5 / cand6 nothing changes (native6pack-bin, bin-native, gp-native, trace-native-<stamp>, e5c874ca).
 #   dryrun       no game: preconditions (reported), pin + copy checks, the real command lines, run-game -DryRun per arm
 #                (also parses the route), route = generator output, prompt sidecar --help + self-test + tag check, watcher + post
 #                self-tests; removes dryrun-runs. Prints DRY RUN ALL PASS and exits 0 when everything passes.
 #                HEAVY: it copies + sha256-checks the pinned bins (native ~382 MB, xenos ~225 MB) and runs verify-bins
 #                twice per arm, even when a real run would refuse. Run it only when the PC is free for I/O.
 #   allowhidden  run even if not on the interactive desktop ('Default') (no screenshots then).
+#   psoseed=<file>  PSO pre-warm A/B arm C1 = cold + seed (M16 prewarm-design, M10 D10; default off): ONLY with
+#                'nativeonly' (exit 2 with manual / explore / dump / xenosonly or together with psowarm=); <file> is
+#                WS-relative or absolute, must be under the WS, exist and start with the LEGOGPS header (exit 2 otherwise,
+#                before the lock). After the bin copy checks a per-run stage dir <kit>\pso-stage-<stamp>\<arm copy name>
+#                (e.g. ...\bin-native, so run.json bin_dir keeps the arm's basename; M10 K-S1) is built: hard
+#                links to the arm copy's files + a plain sha256-checked copy of <file> named native-pso-seed.bin. run-game
+#                gets the stage as -BinDir, so the seed lands only next to the exe in the new run dir (no pinned or copy
+#                bin dir is written); pso-stage-<stamp> is deleted after the arm. Tag suffix 's' (gps-native, gp5s, gp6s): a seeded
+#                run never reads as cold. run.json gets "seed_pso" (mode, arm, cold false, path, sha256, bytes, header
+#                fp/shaders/recipes, staged files, after-run sha256/sizes); the kit log a PSO_SEED line; LATEST ' psoseed'.
+#   psowarm=<run dir>  arm W1 = a second boot of a C1 run's PSO state: <run dir> must be under <kit>\runs and hold
+#                cache\native-pso.bin + cache\native-pso-recipes.bin (no native-pso-seed\ dir, no cache subdirs); it is only
+#                read. The stage gets plain copies of its native-pso-seed.bin (if any) and of every file in its cache\, so
+#                the new run dir starts with that run's exe-relative PSO state but a fresh <run>\user (the old save would
+#                change the New Game route). Same rules as psoseed=; tag suffix 'w' (gpw-native); seed_pso mode warm.
+#                Without psoseed= / psowarm= nothing changes (arm C0: a new run dir has no cache\ and no seed).
+#   candpw1      PSO pre-warm candidate (M2's prewarm build), ONLY with 'nativeonly' (exit 2 with cand5 / cand6 / dump /
+#                manual / explore / xenosonly or without nativeonly): the native arm runs build\agent2\prewarm1-bin
+#                (pinned below: MANIFEST sha256 $Pw1Manifest, exe sha256 $Pw1Exe, fp $Pw1Fp; exit 2 while they are empty)
+#                from its own copy bin-nativepw1 (bin-native is not touched), tag gppw1-native (gppw1s / gppw1w with
+#                psoseed= / psowarm=), trace dir trace-nativepw1-<stamp>, post --expect-fp $Pw1Fp, and -Env adds
+#                LEGO_NATIVE_PSO_STATS=1 (pre-warm gates; every candpw1 run, C0 / C1 / W1 alike; run.json env lists it).
+#                Without it nothing changes.
 # Arm: harness\run-game.ps1 -BinDir <kit copy> -Seconds <1500, manual 1200> -GpuLog -Tag <tag> -RunsRoot build\agent3\gameplay\runs
 #      -InputScript <route> -Cvar <cap> [-Env LEGO_NATIVE_TRACE_DIR=<abs>]; each run gets a fresh <run>\user (sandbox
 #      profile/saves: the user's own profile is never read or written). VPad = harness default
 #      build\agent3\vpad\xinput1_4.dll (read-only; nothing under build\agent3\vpad is touched).
-#   native: build\agent16\pack\native4bp-bin (MANIFEST C5181520..A690, fp 39129c4c059be5f0), native_fps_limit=60, trace on
+#   native: build\agent16\pack\native6pack-bin (MANIFEST 6D841C1E..D9A6, fp e5c874ca2b87a59d; promote6, was native4bp-bin), native_fps_limit=60, trace on
 #           (with 'cand5': native5pack-bin; with 'cand6': native6pack-bin; see above).
 #   xenos : build\agent2\devfinal2-bin (MANIFEST 4A4A13ED..982D, BIN-PINS.md), framerate_limit=60.
 #   (caps as M8's build\agent8\s5\matrix-s5-baseline.json). Pinned dirs are only read: sha256-checked copies in
@@ -61,6 +84,10 @@
 # after 30 s) and stops the helpers it started, by their held handles. A closed console window can't run it.
 $ErrorActionPreference = 'Stop'
 $words = @($args | ForEach-Object { "$_".ToLower().TrimStart('-') })
+$psoArgs = @($args | ForEach-Object { "$_".TrimStart('-') } | Where-Object { $_ -match '^(?i)pso(seed|warm)=' })   # PSO A/B (default off)
+if ($psoArgs.Count) { $words = @($words | Where-Object { $_ -notmatch '^pso(seed|warm)=' }) }
+$CandPw1 = $words -contains 'candpw1'   # PSO pre-warm candidate arm (default off; kept out of the unknown-word list text)
+if ($CandPw1) { $words = @($words | Where-Object { $_ -ne 'candpw1' }) }
 $known = @('explore', 'manual', 'nativeonly', 'xenosonly', 'dryrun', 'allowhidden', 'dump', 'zone', 'cand5', 'cand6')
 $unknown = @($words | Where-Object { $known -notcontains $_ })
 if ($unknown.Count) { Write-Host "unknown word(s): $($unknown -join ' ') (known: $($known -join ' '))"; exit 2 }
@@ -79,9 +106,41 @@ $Cand6 = $words -contains 'cand6'   # M16 step E: native arm = native6pack-bin (
 if ($Cand6 -and $Cand5) { Write-Host "'cand5' and 'cand6' exclude each other"; exit 2 }
 if ($Cand6 -and ($Manual -or $Explore -or $Dump)) { Write-Host "'cand6' is not allowed with 'manual', 'explore' or 'dump' (route runs with 'nativeonly' only)"; exit 2 }
 if ($Cand6 -and (($words -notcontains 'nativeonly') -or ($words -contains 'xenosonly'))) { Write-Host "'cand6' needs 'nativeonly' (and not 'xenosonly')"; exit 2 }
+$Pso = ''; $PsoPath = ''   # PSO A/B: 'seed' = C1, 'warm' = W1, '' = C0 (today's run)
+if ($psoArgs.Count -gt 1) { Write-Host 'only one psoseed=<file> or psowarm=<run dir> per run'; exit 2 }
+if ($psoArgs.Count) { $Pso = $psoArgs[0].Substring(3, 4).ToLower(); $PsoPath = $psoArgs[0].Substring(8) }
+if ($Pso -and -not $PsoPath) { Write-Host "'pso$Pso=' needs a path"; exit 2 }
+if ($Pso -and ($Manual -or $Explore -or $Dump)) { Write-Host "'pso$Pso=' is not allowed with 'manual', 'explore' or 'dump' (route runs with 'nativeonly' only)"; exit 2 }
+if ($Pso -and (($words -notcontains 'nativeonly') -or ($words -contains 'xenosonly'))) { Write-Host "'pso$Pso=' needs 'nativeonly' (and not 'xenosonly')"; exit 2 }
+$Pw1Manifest = '59862A3824CAB2DF8A8222BDEEBCA823694C67356BA4766FDEC2F5B475D39CC5'; $Pw1Exe = 'FE3DA7420A6A00FDFC7F1A7FD1D7B7187AB415AE0A44E01D65C88F0436A1520D'; $Pw1Fp = 'd661042fc0499120'   # candpw1 pins: M2's build\agent2\prewarm1-bin (MANIFEST.txt sha256, legodimensions.exe sha256, native GPU fp)
+if ($CandPw1 -and ($Cand5 -or $Cand6)) { Write-Host "'candpw1' excludes 'cand5' and 'cand6'"; exit 2 }
+if ($CandPw1 -and ($Manual -or $Explore -or $Dump)) { Write-Host "'candpw1' is not allowed with 'manual', 'explore' or 'dump' (route runs with 'nativeonly' only)"; exit 2 }
+if ($CandPw1 -and (($words -notcontains 'nativeonly') -or ($words -contains 'xenosonly'))) { Write-Host "'candpw1' needs 'nativeonly' (and not 'xenosonly')"; exit 2 }
+if ($CandPw1 -and -not ($Pw1Manifest -and $Pw1Exe -and $Pw1Fp)) { Write-Host "'candpw1' is not pinned yet (MANIFEST / exe sha256 and fp of build\agent2\prewarm1-bin are set by a rated re-pin)"; exit 2 }
 $Seconds = if ($Manual) { 1200 } else { 1500 }   # explore + route: a cap (the route's 'stop' ends it, ~900 s)
 $kit = $PSScriptRoot                                   # build\agent3\gameplay
 $ws = (Resolve-Path (Join-Path $kit '..\..\..')).Path
+function Read-PsoHeader([string]$p) {
+    # LEGOGPS recipe/seed header (pipeline_library.cpp): 'LEGOGPS' 0x01, fp char[17] (16 hex + NUL), u32 shaders @25, u32 recipes @29
+    try { $fs = [IO.File]::OpenRead($p); try { $b = New-Object byte[] 33; $n = $fs.Read($b, 0, 33) } finally { $fs.Dispose() } } catch { return $null }
+    if ($n -lt 33 -or [Text.Encoding]::ASCII.GetString($b, 0, 8) -ne "LEGOGPS$([char]1)") { return $null }
+    [ordered]@{ fp = [Text.Encoding]::ASCII.GetString($b, 8, 16); shaders = [BitConverter]::ToUInt32($b, 25); recipes = [BitConverter]::ToUInt32($b, 29) }
+}
+$psoSrc = ''
+if ($Pso) {   # PSO A/B: check the source before the lock and any file work (exit 2); it is only read
+    try { $psoSrc = [IO.Path]::GetFullPath($(if ([IO.Path]::IsPathRooted($PsoPath)) { $PsoPath } else { Join-Path $ws $PsoPath })).TrimEnd('\') } catch { Write-Host "pso$Pso= bad path: $PsoPath"; exit 2 }
+    if (-not $psoSrc.StartsWith("$ws\", [StringComparison]::OrdinalIgnoreCase)) { Write-Host "pso$Pso= path is not under the WS: $psoSrc"; exit 2 }
+    if ($Pso -eq 'seed') {
+        if (-not (Test-Path -LiteralPath $psoSrc -PathType Leaf)) { Write-Host "psoseed= file missing: $psoSrc"; exit 2 }
+        if (-not (Read-PsoHeader $psoSrc)) { Write-Host "psoseed= file has no LEGOGPS header: $psoSrc"; exit 2 }
+    } else {
+        $wr = Join-Path $kit 'runs'
+        if (-not ($psoSrc.StartsWith("$wr\", [StringComparison]::OrdinalIgnoreCase) -and (Test-Path -LiteralPath $psoSrc -PathType Container))) { Write-Host "psowarm= must be a run dir under $wr`: $psoSrc"; exit 2 }
+        foreach ($n in @('cache\native-pso.bin', 'cache\native-pso-recipes.bin')) { if (-not (Test-Path -LiteralPath (Join-Path $psoSrc $n) -PathType Leaf)) { Write-Host "psowarm= run dir has no $n`: $psoSrc"; exit 2 } }
+        if (Test-Path -LiteralPath (Join-Path $psoSrc 'native-pso-seed')) { Write-Host "psowarm= run dir has a native-pso-seed\ dir (not supported): $psoSrc"; exit 2 }
+        if (@(Get-ChildItem -LiteralPath (Join-Path $psoSrc 'cache') -Directory).Count) { Write-Host "psowarm= run dir has subdirectories in cache\ (not supported): $psoSrc"; exit 2 }
+    }
+}
 $rg = Join-Path $ws 'harness\run-game.ps1'
 $vb = Join-Path $ws 'build\agent2\session3\verify-bins.py'
 $hw = Join-Path $ws 'build\agent3\s4b\holdwatch.ps1'
@@ -135,8 +194,8 @@ function Sync-Copy([string]$src, [string]$dst) {
 }
 
 $allArms = @(
-    [pscustomobject]@{ name = 'native'; pinned = (Join-Path $ws 'build\agent16\pack\native4bp-bin'); copy = (Join-Path $kit 'bin-native')
-        manifest = 'C518152026695279993085A8497E7B14D318C1DFF54B57F2767670B90A7AA690'; cvar = 'native_fps_limit=60'; trace = $true; tr = 'native' },
+    [pscustomobject]@{ name = 'native'; pinned = (Join-Path $ws 'build\agent16\pack\native6pack-bin'); copy = (Join-Path $kit 'bin-native')
+        manifest = '6D841C1E7D03B8A40B595E6ABDBBA02ACA4F478587623F6CC530FFA5E5BFD9A6'; cvar = 'native_fps_limit=60'; trace = $true; tr = 'native' },
     [pscustomobject]@{ name = 'xenos'; pinned = (Join-Path $ws 'build\agent2\devfinal2-bin'); copy = (Join-Path $kit 'bin-xenos')
         manifest = '4A4A13EDFBFF6A5F32798837A4156256A5A58A2C44579F272B5147768E50982D'; cvar = 'framerate_limit=60'; trace = $false; tr = 'xenos' }
 )
@@ -148,15 +207,22 @@ if ($Cand6) {   # arm name stays 'native' (post: --arm native=..., native finger
     $allArms[0].pinned = Join-Path $ws 'build\agent16\pack\native6pack-bin'; $allArms[0].copy = Join-Path $kit 'bin-native6'
     $allArms[0].manifest = '6D841C1E7D03B8A40B595E6ABDBBA02ACA4F478587623F6CC530FFA5E5BFD9A6'; $allArms[0].tr = 'native6'
 }
+if ($CandPw1) {   # PSO pre-warm candidate; arm name stays 'native' (post: --arm native=..., native fingerprint check)
+    $allArms[0].pinned = Join-Path $ws 'build\agent2\prewarm1-bin'; $allArms[0].copy = Join-Path $kit 'bin-nativepw1'
+    $allArms[0].manifest = $Pw1Manifest; $allArms[0].tr = 'nativepw1'
+}
 $want = if ($words -contains 'nativeonly') { @('native') } elseif ($words -contains 'xenosonly') { @('xenos') } elseif ($Explore -or $Manual) { @('native') } else { @('native', 'xenos') }
 $arms = @($allArms | Where-Object { $want -contains $_.name })
-$nativeFp = if ($Cand5) { 'a349d5292f67b127' } elseif ($Cand6) { 'e5c874ca2b87a59d' } else { '39129c4c059be5f0' }
+$nativeFp = if ($Cand5) { 'a349d5292f67b127' } elseif ($Cand6) { 'e5c874ca2b87a59d' } elseif ($CandPw1) { $Pw1Fp } else { 'e5c874ca2b87a59d' }
 $wiringFp = '39129c4c059be5f0'   # dryrun native wiring stand-in: M16's native4bp smoke run (always 39129c4c)
 Say "gameplay $(if ($Manual) { 'MANUAL' } elseif ($Explore) { 'EXPLORE' } else { 'ROUTE' }) $(if ($DryRun) { 'DRY RUN (no game)' } else { 'REAL RUN' }); arms $($want -join ', '); route $(if ($Manual) { 'none (manual: no -InputScript, default SDL input)' } else { $route }); -Seconds $Seconds; WS $ws"
 if ($Dump) { Say "DIAGNOSTIC: dump run, timing invalid, miss cache OFF (LEGO_DUMP_MISSING_SHADERS=$(Join-Path $kit "shader-dumps-native-$stamp"))" }
 if ($Zone) { Say 'ZONE: prompt sidecar --zone --zone-delay 45 on (zone step answered from the Toy Pad LEDs); route mark v-replace not wired' }
 if ($Cand5) { Say "CAND5: native arm = $($allArms[0].pinned) (MANIFEST $($allArms[0].manifest.Substring(0,16))), copy $($allArms[0].copy), tag $(if ($Dump) { 'gp5d' } else { 'gp5' })-native, trace trace-$($allArms[0].tr)-$stamp, post --expect-fp $nativeFp" }
 if ($Cand6) { Say "CAND6: native arm = $($allArms[0].pinned) (MANIFEST $($allArms[0].manifest.Substring(0,16))), copy $($allArms[0].copy), tag gp6-native, trace trace-$($allArms[0].tr)-$stamp, post --expect-fp $nativeFp" }
+if ($CandPw1) { Say "CANDPW1: native arm = $($allArms[0].pinned) (MANIFEST $($Pw1Manifest.Substring(0,16)), exe $($Pw1Exe.Substring(0,16))), copy $($allArms[0].copy), tag gppw1$(if ($Pso -eq 'seed') { 's' } elseif ($Pso) { 'w' })-native, trace trace-$($allArms[0].tr)-$stamp, post --expect-fp $nativeFp, env LEGO_NATIVE_PSO_STATS=1 (all candpw1 arms)" }
+if ($Pso -eq 'seed') { $ph = Read-PsoHeader $psoSrc; Say "PSO C1 (cold + seed; never counted as cold): psoseed=$psoSrc ($((Get-Item -LiteralPath $psoSrc).Length) B, sha256 $((Get-FileHash -LiteralPath $psoSrc -Algorithm SHA256).Hash.Substring(0,16)), fp $($ph.fp) $(if ($ph.fp -eq $nativeFp) { '= native fp' } else { "DIFFERENT from the native fp $nativeFp" }), $($ph.shaders) shaders, $($ph.recipes) recipes) -> native-pso-seed.bin in the new run dir only (stage $(Join-Path $kit "pso-stage-$stamp\$(Split-Path -Leaf $arms[0].copy)"); no bin dir is written); tag suffix s" }
+if ($Pso -eq 'warm') { Say "PSO W1 (second boot of a run's PSO state; never counted as cold): psowarm=$psoSrc (read only) -> its native-pso-seed.bin (if any) + cache\* copied into the new run dir only (stage $(Join-Path $kit "pso-stage-$stamp\$(Split-Path -Leaf $arms[0].copy)")), fresh user dir; tag suffix w" }
 
 # --- preconditions ---
 $fail = @(); $refuse = @()
@@ -170,6 +236,12 @@ foreach ($arm in $arms) {
     Say "$($arm.name) pinned MANIFEST sha256 $($ms.Substring(0,16)) $(if ($ms -eq $arm.manifest) { '= pin' } else { 'NOT the pin ' + $arm.manifest.Substring(0,16) })"
     if ($ms -ne $arm.manifest) { $refuse += "$($arm.name) MANIFEST is not the pin" }
     else { $rc = Run-Logged $py @('-B', $vb, $arm.pinned); if ($rc -ne 0) { $refuse += "verify-bins FAIL for $($arm.pinned) (exit $rc)" } }
+}
+if ($CandPw1) {   # candpw1: the pinned exe itself too (the MANIFEST pin + verify-bins cover it; this names it in the log)
+    $xs = Join-Path $allArms[0].pinned 'legodimensions.exe'
+    $xh = if (Test-Path -LiteralPath $xs -PathType Leaf) { (Get-FileHash -LiteralPath $xs -Algorithm SHA256).Hash } else { 'MISSING' }
+    Say "candpw1 pinned exe sha256 $xh $(if ($xh -eq $Pw1Exe) { '= pin' } else { 'NOT the pin ' + $Pw1Exe })"
+    if ($xh -ne $Pw1Exe) { $refuse += 'candpw1 exe is not the pin' }
 }
 $hold = Join-Path $ws 'perf-notes\WINDOW-HOLD.txt'
 if (Test-Path -LiteralPath $hold) { $refuse += "WINDOW-HOLD.txt present: $((Get-Content -LiteralPath $hold -TotalCount 1))" }
@@ -210,16 +282,91 @@ foreach ($arm in $arms) {
     $bad += $b
 }
 if ($bad) { exit 2 }
+function New-PsoStage($arm, [string]$dst) {
+    # PSO A/B stage (run-game's -BinDir for this arm only): hard links to the arm copy's files (as run-game's own mirror)
+    # + plain sha256-checked copies of the PSO files. $dst = <root>\<arm copy name>; the root must not exist yet.
+    # Returns the seed_pso record, or $null on a problem.
+    $root = Split-Path -Parent $dst
+    if (Test-Path -LiteralPath $root) { Say "FAIL PSO stage exists: $root"; return $null }
+    New-Item -ItemType Directory -Force -Path $dst | Out-Null
+    $nl = 0; $nc = 0
+    foreach ($f in @(Get-ChildItem -LiteralPath $arm.copy -File)) { $x = Join-Path $dst $f.Name; if ([LdHarness]::HardLink($x, $f.FullName)) { $nl++ } else { [IO.File]::Copy($f.FullName, $x); $nc++ } }
+    $pairs = @()
+    if ($Pso -eq 'seed') { $pairs += , @($psoSrc, 'native-pso-seed.bin') }
+    else {
+        $s0 = Join-Path $psoSrc 'native-pso-seed.bin'; if (Test-Path -LiteralPath $s0 -PathType Leaf) { $pairs += , @($s0, 'native-pso-seed.bin') }
+        foreach ($f in @(Get-ChildItem -LiteralPath (Join-Path $psoSrc 'cache') -File)) { $pairs += , @($f.FullName, "cache\$($f.Name)") }
+    }
+    $files = @()
+    foreach ($pr in $pairs) {
+        $x = Join-Path $dst $pr[1]
+        if (Test-Path -LiteralPath $x) { Say "FAIL PSO stage: $($pr[1]) would overwrite an arm copy file"; return $null }
+        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $x) | Out-Null
+        [IO.File]::Copy($pr[0], $x); [IO.File]::SetAttributes($x, [IO.FileAttributes]::Normal)
+        $hs = (Get-FileHash -LiteralPath $pr[0] -Algorithm SHA256).Hash
+        if ((Get-FileHash -LiteralPath $x -Algorithm SHA256).Hash -ne $hs) { Say "FAIL PSO stage copy hash $($pr[1])"; return $null }
+        $files += [ordered]@{ name = $pr[1]; source = $pr[0]; bytes = (Get-Item -LiteralPath $x).Length; sha256 = $hs }
+    }
+    $sd = @($files | Where-Object { $_.name -eq 'native-pso-seed.bin' })
+    $h = if ($sd.Count) { Read-PsoHeader (Join-Path $dst 'native-pso-seed.bin') } else { $null }
+    Say "PSO stage $dst`: $($nl + $nc) arm copy files ($nl hard links, $nc copies), $($files.Count) PSO file(s) copied: $(($files | ForEach-Object { "$($_.name) $($_.bytes) B $($_.sha256.Substring(0,16))" }) -join '; '); all sha256 = source"
+    [ordered]@{ mode = $Pso; arm = $(if ($Pso -eq 'seed') { 'C1' } else { 'W1' }); cold = $false; path = $psoSrc
+        sha256 = $(if ($sd.Count) { $sd[0].sha256 } else { $null }); bytes = $(if ($sd.Count) { $sd[0].bytes } else { $null })
+        fp = $(if ($h) { $h.fp } else { $null }); shaders = $(if ($h) { $h.shaders } else { $null }); recipes = $(if ($h) { $h.recipes } else { $null })
+        fp_expected = $nativeFp; warm_from = $(if ($Pso -eq 'warm') { $psoSrc } else { $null }); stage = $dst; stage_from = $arm.copy; files = $files }
+}
+function Remove-PsoStage {
+    # deletes the stage root pso-stage-<stamp> (the parent of $PsoStage) that this run created; nothing else
+    if (-not $PsoStage) { return }
+    $root = Split-Path -Parent $PsoStage
+    if ((Split-Path -Leaf $root) -notlike 'pso-stage-*') { Say "note: PSO stage root not removed (not a pso-stage-* dir): $root"; return }
+    if (-not (Test-Path -LiteralPath $root)) { return }
+    try { Remove-Item -LiteralPath $root -Recurse -Force; Say "PSO stage removed: $root" } catch { Say "note: PSO stage not removed ($root): $($_.Exception.Message)" }
+}
+function Add-PsoRecord([string]$dir, $rec) {
+    # run.json "seed_pso": inserted as text before its final '}' (run-game's BOM + layout kept), then parsed back; 0 = ok
+    $after = [ordered]@{}
+    foreach ($n in @('native-pso-seed.bin', 'cache\native-pso.bin', 'cache\native-pso-recipes.bin')) {
+        $p = Join-Path $dir $n
+        $after[$n] = $(if (Test-Path -LiteralPath $p -PathType Leaf) { [ordered]@{ bytes = (Get-Item -LiteralPath $p).Length; sha256 = (Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash } } else { $null })
+    }
+    $rec['after'] = $after
+    $line = $rec | ConvertTo-Json -Depth 5 -Compress
+    Say "PSO_SEED $line"
+    $jf = Join-Path $dir 'run.json'
+    if (-not (Test-Path -LiteralPath $jf -PathType Leaf)) { Say "FAIL PSO: no run.json in $dir"; return 1 }
+    $raw = [IO.File]::ReadAllBytes($jf); $bom = ($raw.Length -ge 3) -and ($raw[0] -eq 0xEF) -and ($raw[1] -eq 0xBB) -and ($raw[2] -eq 0xBF)
+    $o = if ($bom) { 3 } else { 0 }; $txt = [Text.Encoding]::UTF8.GetString($raw, $o, $raw.Length - $o)
+    $i = $txt.LastIndexOf('}')
+    if ($i -lt 1 -or $txt.Contains('"seed_pso"')) { Say "FAIL PSO: run.json not patchable ($jf)"; return 1 }
+    $nt = $txt.Substring(0, $i).TrimEnd() + ",`r`n    `"seed_pso`":  " + $line + "`r`n" + $txt.Substring($i)
+    [IO.File]::WriteAllText($jf, $nt, (New-Object Text.UTF8Encoding($bom)))
+    $ok = $false; try { $ok = ((Get-Content -LiteralPath $jf -Raw | ConvertFrom-Json).seed_pso.mode -eq $rec.mode) } catch { }
+    if (-not $ok) {
+        [IO.File]::WriteAllBytes($jf, $raw); [IO.File]::WriteAllText((Join-Path $dir 'seed_pso.json'), $line, (New-Object Text.UTF8Encoding($false)))
+        Say "FAIL PSO: run.json did not parse with seed_pso: restored; the record is in $dir\seed_pso.json"; return 1
+    }
+    Say "PSO run.json seed_pso recorded: $jf"; 0
+}
+$PsoStage = ''; $psoRec = $null
+if ($Pso) {   # PSO A/B (default off): a per-run stage dir as run-game's -BinDir, so the seed lands only in the new run dir
+    $PsoStage = Join-Path $kit "pso-stage-$stamp\$(Split-Path -Leaf $arms[0].copy)"   # K-S1: run.json bin_dir keeps the arm copy's basename
+    foreach ($x in @(Get-ChildItem -LiteralPath $kit -Directory -Filter 'pso-stage-*')) { Say "note: stale PSO stage from an earlier run (hard-killed?), not used: $($x.FullName)" }
+    $psoRec = New-PsoStage $arms[0] $PsoStage
+    if (-not $psoRec) { Remove-PsoStage; exit 2 }
+}
 
-$tagBase = if ($Manual) { 'gpman' } elseif ($Explore) { 'gpexp' } elseif ($Cand5) { if ($Dump) { 'gp5d' } else { 'gp5' } } elseif ($Cand6) { 'gp6' } else { 'gp' }
+$tagBase = if ($Manual) { 'gpman' } elseif ($Explore) { 'gpexp' } elseif ($Cand5) { if ($Dump) { 'gp5d' } else { 'gp5' } } elseif ($Cand6) { 'gp6' } elseif ($CandPw1) { 'gppw1' } else { 'gp' }
+if ($Pso) { $tagBase += $(if ($Pso -eq 'seed') { 's' } else { 'w' }) }   # PSO A/B: gps / gpw (gp5s, gp6s, gppw1s, ...): never read as a cold run
 function Rg-Args($arm, [string]$root, [string]$trace, [bool]$dry) {
-    $x = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $rg, '-BinDir', $arm.copy, '-Seconds', "$Seconds", '-GpuLog',
+    $x = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $rg, '-BinDir', $(if ($PsoStage) { $PsoStage } else { $arm.copy }), '-Seconds', "$Seconds", '-GpuLog',
         '-Tag', "$tagBase-$($arm.name)", '-RunsRoot', $root)
     if (-not $Manual) { $x += @('-InputScript', $route) }   # manual: no vpad, no xinput backend: the game's default SDL input
     $x += @('-Cvar', $arm.cvar)
     if ($arm.trace) {
         $e = "LEGO_NATIVE_TRACE_DIR=$trace"   # run-game splits -Env on ';' (no ';' in these kit paths)
         if ($Dump) { $e += ";LEGO_DUMP_MISSING_SHADERS=$(Join-Path $kit "shader-dumps-$($arm.name)-$stamp")" }
+        if ($CandPw1) { $e += ';LEGO_NATIVE_PSO_STATS=1' }   # pre-warm gates (P1 / P10): every candpw1 run (C0 / C1 / W1 alike)
         $x += @('-Env', $e)
     }
     if ($dry) { $x += '-DryRun' }; $x
@@ -243,6 +390,19 @@ if ($DryRun) {
         Say "run-game -DryRun ($($arm.name)) exit $rc"; if ($rc -ne 0) { $bad++ }
         $dd = Join-Path $kit "shader-dumps-$($arm.name)-$stamp"
         if (Test-Path -LiteralPath $dd) { Say "FAIL dryrun left a dump dir: $dd"; $bad++ }
+        if ($Pso) {   # PSO A/B: the dry run dir must hold the staged PSO files (sha256 = source); its run.json takes seed_pso
+            $dr = @(Get-ChildItem -LiteralPath $runsRoot -Directory -Filter "*-$tagBase-$($arm.name)" | Sort-Object CreationTime | Select-Object -Last 1)
+            if (-not $dr.Count) { Say 'FAIL PSO: no dry run dir'; $bad++ }
+            else {
+                foreach ($pf in $psoRec.files) {
+                    $x = Join-Path $dr[0].FullName $pf.name
+                    $ok = (Test-Path -LiteralPath $x -PathType Leaf) -and ((Get-FileHash -LiteralPath $x -Algorithm SHA256).Hash -eq $pf.sha256)
+                    Say "PSO dry run dir: $($pf.name) $(if ($ok) { 'present, sha256 = source' } else { 'MISSING or DIFFERENT' })"; if (-not $ok) { $bad++ }
+                }
+                foreach ($bd in @($arm.copy, $arm.pinned)) { foreach ($n in @('native-pso-seed.bin', 'native-pso-seed', 'cache')) { if (Test-Path -LiteralPath (Join-Path $bd $n)) { Say "FAIL PSO: bin dir $bd has $n"; $bad++ } } }
+                $bad += Add-PsoRecord $dr[0].FullName $psoRec
+            }
+        }
     }
     $ErrorActionPreference = 'Continue'
     $h = @(& $py -B $psc --help 2>&1 | ForEach-Object { "$_" }); $hrc = $LASTEXITCODE
@@ -277,10 +437,27 @@ if ($DryRun) {
         $rc = Run-Logged 'powershell' (@('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $PSCommandPath) + @($wc -split ' '))
         Say "word combo '$wc' exit $rc $(if ($rc -eq 2) { '(expected 2: ok)' } else { '(expected 2: BAD)' })"; if ($rc -ne 2) { $bad++ }
     }
+    if ($Pso) {   # PSO A/B word combos that must exit 2 (word + source checks, before the lock and any file work)
+        $pm = Join-Path $kit "pso-missing-$stamp.bin"
+        foreach ($wc in @("nativeonly psoseed=$pm", 'nativeonly psoseed=', "psoseed=$psoSrc", "nativeonly xenosonly psoseed=$psoSrc", "manual nativeonly psoseed=$psoSrc",
+            "explore nativeonly psoseed=$psoSrc", "nativeonly cand5 zone dump psoseed=$psoSrc", "nativeonly psoseed=$psoSrc psowarm=$psoSrc", "nativeonly psowarm=$kit",
+            "nativeonly psoseed=$route", "nativeonly psoseed=$env:windir\win.ini", "nativeonly psowarm=$pm")) {
+            $rc = Run-Logged 'powershell' (@('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $PSCommandPath) + @($wc -split ' '))
+            Say "PSO word combo '$wc' exit $rc $(if ($rc -eq 2) { '(expected 2: ok)' } else { '(expected 2: BAD)' })"; if ($rc -ne 2) { $bad++ }
+        }
+    }
+    if ($CandPw1) {   # candpw1 word combos that must exit 2 (before the lock)
+        foreach ($wc in @('candpw1', 'candpw1 nativeonly xenosonly', 'candpw1 manual nativeonly', 'candpw1 explore nativeonly', 'candpw1 cand5 nativeonly zone',
+            'candpw1 cand6 nativeonly zone', 'candpw1 nativeonly zone dump')) {
+            $rc = Run-Logged 'powershell' (@('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $PSCommandPath) + @($wc -split ' '))
+            Say "CANDPW1 word combo '$wc' exit $rc $(if ($rc -eq 2) { '(expected 2: ok)' } else { '(expected 2: BAD)' })"; if ($rc -ne 2) { $bad++ }
+        }
+    }
     if (Test-Path -LiteralPath $runsRoot) {
         $rp = @(Get-ChildItem -LiteralPath $runsRoot -Recurse -Force | Where-Object { $_.Attributes -band [IO.FileAttributes]::ReparsePoint })
         if ($rp.Count) { Say 'dryrun-runs has reparse points: NOT deleted'; $bad++ } else { Remove-Item -LiteralPath $runsRoot -Recurse -Force; Say 'dryrun-runs removed' }
     }
+    if ($Pso) { Remove-PsoStage }
     Say "DRY RUN $(if ($bad) { "FAILED ($bad)" } else { 'ALL PASS' })$(if ($refuse.Count) { " ($($refuse.Count) refusal note(s): a real run now would refuse)" })"
     exit $(if ($bad) { 1 } else { 0 })
 }
@@ -341,6 +518,7 @@ foreach ($arm in $arms) {
     $run = @(Get-ChildItem -LiteralPath $runsRoot -Directory -Filter "*-$tag" | Where-Object { $_.CreationTime -ge $t0.AddSeconds(-5) } | Sort-Object CreationTime | Select-Object -Last 1)
     $runDir = if ($run.Count) { $run[0].FullName } else { '' }
     Say "run-game ($($arm.name)) exit $rc, run $(if ($runDir) { $runDir } else { '?' }), $([int]((Get-Date) - $t0).TotalSeconds) s"
+    if ($Pso) { if (-not $runDir) { Say 'FAIL PSO: no run dir: seed_pso not recorded'; $rcAll = 1 } elseif (Add-PsoRecord $runDir $psoRec) { $rcAll = 1 } }
     foreach ($pp in @(@($sp, 'sidecar', 240), @($hp, 'holdwatch', 30), @($wp, 'watcher', 60))) {
         if (-not $pp[0]) { continue }
         if (-not $pp[0].WaitForExit($pp[2] * 1000)) { Say "$($pp[1]) $($pp[0].Id) still running after $($pp[2]) s: stopping it (started by this script)"; try { $pp[0].Kill() } catch { } }
@@ -354,6 +532,7 @@ foreach ($arm in $arms) {
 $armsDone = $true
 } finally {
     if (-not $armsDone) { Say 'ABORTED (error or Ctrl-C) during an arm: cleanup of what this run started'; Stop-Ours }
+    if ($Pso) { Remove-PsoStage }
 }
 if ($Manual) {   # no marks -> no post report; the run dir (game.log, toypad-events.csv, user\) is the record
     Set-Content -LiteralPath (Join-Path $kit 'LATEST.txt') -Value "$stamp manual exit=$rcAll runs=$runsRoot (no post)$(if ($Dump) { ' DIAGNOSTIC dump on, timing invalid' })" -Encoding ascii
@@ -368,6 +547,6 @@ $sums = Join-Path $kit "post\SHA256SUMS-$stamp.txt"
 $items = @(Get-Item -LiteralPath $postOut -ErrorAction SilentlyContinue)
 if (Test-Path -LiteralPath $shots) { $items += Get-ChildItem -LiteralPath $shots -File }
 $items | ForEach-Object { "$((Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash)  $($_.Length)  $($_.FullName.Substring($ws.Length + 1))" } | Set-Content -LiteralPath $sums -Encoding ascii
-Set-Content -LiteralPath (Join-Path $kit 'LATEST.txt') -Value "$stamp $(if ($Explore) { 'explore' } else { 'route' })$(if ($Cand5) { ' cand5' })$(if ($Cand6) { ' cand6' })$(if ($Dump) { ' DIAGNOSTIC dump on, timing invalid' }) exit=$rcAll post=$prc shots=$shots report=$postOut $verdict" -Encoding ascii
+Set-Content -LiteralPath (Join-Path $kit 'LATEST.txt') -Value "$stamp $(if ($Explore) { 'explore' } else { 'route' })$(if ($Cand5) { ' cand5' })$(if ($Cand6) { ' cand6' })$(if ($CandPw1) { ' candpw1' })$(if ($Pso) { " pso$Pso" })$(if ($Dump) { ' DIAGNOSTIC dump on, timing invalid' }) exit=$rcAll post=$prc shots=$shots report=$postOut $verdict" -Encoding ascii
 Say "GAMEPLAY DONE: run-game $(if ($rcAll) { "exit code $rcAll" } else { 'exit 0' }); post exit $prc; $verdict; shots $shots; report $postOut"
 exit $(if ($rcAll -ne 0 -or $prc -ne 0) { $(if ($rcAll -eq 3) { 3 } else { 1 }) } else { 0 })

@@ -1,0 +1,26 @@
+PASS check mode exit 0
+PASS check mode wrote nothing
+PASS apply exit 0
+PASS apply: bin-native = native6pack
+PASS apply: bin-native4bp = native4bp
+PASS apply: LATEST written
+PASS apply: pinned untouched
+PASS apply: record written
+PASS apply twice -> exit 2 (backup exists)
+PASS rollback check exit 0
+PASS rollback exit 0
+PASS rollback: bin-native = native4bp
+PASS rollback: native6 copy parked, not deleted
+PASS rollback: LATEST restored
+PASS re-apply after rollback exit 0
+PASS WINDOW-HOLD -> exit 3, nothing written
+PASS kit lock held -> exit 3
+PASS corrupt live bin-native -> exit 2
+PASS LATEST write-verify fail -> exit 4
+PASS auto-revert: bin-native = native4bp, no backup dir
+PASS auto-revert: LATEST restored
+PASS auto-revert: partial copy parked
+PASS -NoLatest apply exit 0
+PASS -NoLatest: LATEST untouched
+PASS -NoLatest rollback exit 0
+RESULT: 25/25 PASS

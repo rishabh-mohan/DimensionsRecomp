@@ -1,0 +1,123 @@
+ok   good           PASS | C0:1=P C1:1=P W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   P1pair         FAIL: P1 gameplay compiles C1 <= 5% C0 (stats) | C0:1=P C1:1=P W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   P1median       FAIL: P1 gameplay compiles C1 <= 5% C0 (stats) | C0:1=P C1:1=P W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   P2             FAIL: P2 gameplay >=100 ms hitches C1 < C0 (<= when C0 is 0) | C0:1=P C1:1=P W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   P2pair         FAIL: P2 gameplay >=100 ms hitches C1 < C0 (<= when C0 is 0) | C0:1=P C1:1=P W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   P3             FAIL: P3 startup->title >=100 ms hitches C1 <= C0 | C0:1=P C1:1=P W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   P4             FAIL: P4 D3D12 ready C1 <= C0 + 0.5 s | C0:1=P C1:1=P W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   P4ok           PASS | C0:1=P C1:1=P W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   P5late         FAIL: P5 seed done (drain line, or startup line without workers) before gameplay (every C1) | C0:1=P C1:1=P W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   P5none         FAIL: P5 seed done (drain line, or startup line without workers) before gameplay (every C1) | C0:1=P C1:1=P W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   P6             FAIL: P6 close-flush line in every run | C0:1=P C1:1=P W1:1=P C0:2=P C1:2=P W1:2=P C0:3=F C1:3=P W1:3=P
+ok   P6skip         PASS-WITH-CHECKS: S1 no FLAG runs | C0:1=P C1:1=P W1:1=F C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   P7             FAIL: P7 title median fps C1 >= 0.98 x C0 | C0:1=P C1:1=P W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   P7ok           PASS | C0:1=P C1:1=P W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   P8             FAIL: P8 peak_ws C1 <= C0 + 150 MB | C0:1=P C1:1=P W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   P9n            FAIL: P9 complete C0/C1 pairs >= 3, one fp | C0:1=P C1:1=P W1:1=P C0:2=P C1:2=P W1:2=P
+ok   P9min1         PASS | C0:1=P C1:1=P W1:1=P
+ok   P9fp           FAIL: P9 complete C0/C1 pairs >= 3, one fp | C0:1=P C1:1=P W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   Wcomp          FAIL: W  W1 compiles nothing at boot (requeued C1-failed seed recipes: CHECK) | C0:1=P C1:1=P W1:1=P C0:2=P C1:2=P W1:2=F C0:3=P C1:3=P W1:3=P
+ok   C1noseed       FAIL: P9 complete C0/C1 pairs >= 3, one fp | C0:1=P C1:1=V W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   C1nolog        FAIL: P9 complete C0/C1 pairs >= 3, one fp | C0:1=P C1:1=V W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   C1norec        FAIL: P9 complete C0/C1 pairs >= 3, one fp | C0:1=P C1:1=V W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   C0seeded       FAIL: P9 complete C0/C1 pairs >= 3, one fp | C0:1=P C1:1=P W1:1=P C0:2=V C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   C0seedlog      FAIL: P9 complete C0/C1 pairs >= 3, one fp | C0:1=P C1:1=P W1:1=P C0:2=V C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   W1cold         PASS | C0:1=P C1:1=P W1:1=V C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   C1warm         FAIL: P9 complete C0/C1 pairs >= 3, one fp | C0:1=P C1:1=V W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   nostats        PASS-WITH-CHECKS: P10 PSO saves mutex worst <= 5 ms (C0/C1) | C0:1=P C1:1=P W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   stats          PASS | C0:1=P C1:1=P W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   exit1          FAIL: P9 complete C0/C1 pairs >= 3, one fp | C0:1=V C1:1=P W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   route          FAIL: P9 complete C0/C1 pairs >= 3, one fp | C0:1=V C1:1=P W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   fpexp          FAIL: P9 complete C0/C1 pairs >= 3, one fp | C0:1=P C1:1=P W1:1=P C0:2=P C1:2=V W1:2=P C0:3=P C1:3=P W1:3=P
+ok   nomark         FAIL: P9 complete C0/C1 pairs >= 3, one fp | C0:1=V C1:1=P W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   seedfail       PASS-WITH-CHECKS: S1 no FLAG runs | C0:1=P C1:1=F W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   seedfail1pct   PASS | C0:1=P C1:1=P W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   W1loaded       PASS-WITH-CHECKS: S2 W1:1 loaded vs C1 saved recipes | C0:1=P C1:1=P W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   W1loadedlow    PASS-WITH-CHECKS: S2 W1:1 loaded vs C1 saved recipes | C0:1=P C1:1=P W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   W1loadedseed   PASS | C0:1=P C1:1=P W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   W1loadednoseed PASS | C0:1=P C1:1=P W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   S2info         PASS | C0:1=P C1:1=P W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   W1queued       PASS-WITH-CHECKS: W  W1 compiles nothing at boot (requeued C1-failed seed recipes: CHECK); S1 no FLAG runs | C0:1=P C1:1=P W1:1=P C0:2=P C1:2=P W1:2=F C0:3=P C1:3=P W1:3=P
+ok   W1queuedhi     FAIL: W  W1 compiles nothing at boot (requeued C1-failed seed recipes: CHECK) | C0:1=P C1:1=P W1:1=P C0:2=P C1:2=P W1:2=F C0:3=P C1:3=P W1:3=P
+ok   W1queuedC0     FAIL: W  W1 compiles nothing at boot (requeued C1-failed seed recipes: CHECK) | C0:1=P C1:1=P W1:1=P C0:2=P C1:2=P W1:2=F C0:3=P C1:3=P W1:3=P
+ok   W1libskip      FAIL: W  W1 compiles nothing at boot (requeued C1-failed seed recipes: CHECK) | C0:1=P C1:1=F W1:1=F C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   P10            FAIL: P10 PSO saves mutex worst <= 5 ms (C0/C1) | C0:1=P C1:1=P W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   P10nodata      PASS-WITH-CHECKS: P10 PSO saves mutex worst <= 5 ms (C0/C1) | C0:1=P C1:1=P W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   S6savehitch    PASS-WITH-CHECKS: S6 C1 saves with a >=50 ms frame within +-1 frame <= max C0 | C0:1=P C1:1=P W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   S6none         PASS | C0:1=P C1:1=P W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   stale          PASS | C0:1=P C1:1=P W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   P2zero         PASS | C0:1=P C1:1=P W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   P2zeroC1       FAIL: P2 gameplay >=100 ms hitches C1 < C0 (<= when C0 is 0) | C0:1=P C1:1=P W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   P2zeroeq       PASS | C0:1=P C1:1=P W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   skip0          PASS-WITH-CHECKS: S1 no FLAG runs | C0:1=P C1:1=F W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   libskip        PASS-WITH-CHECKS: S1 no FLAG runs | C0:1=F C1:1=P W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   stopped        PASS-WITH-CHECKS: S1 no FLAG runs | C0:1=P C1:1=F W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   workerswarn    PASS-WITH-CHECKS: S1 no FLAG runs | C0:1=P C1:1=P W1:1=P C0:2=P C1:2=F W1:2=P C0:3=P C1:3=P W1:3=P
+ok   devremoved     PASS-WITH-CHECKS: S1 no FLAG runs | C0:1=P C1:1=P W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=F W1:3=P
+ok   sync           PASS | C0:1=P C1:1=P W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   syncfail       PASS-WITH-CHECKS: S1 no FLAG runs | C0:1=P C1:1=F W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   synclate       FAIL: P5 seed done (drain line, or startup line without workers) before gameplay (every C1) | C0:1=P C1:1=P W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   seedfp         PASS | C0:1=P C1:1=P W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   drainfail      PASS-WITH-CHECKS: S1 no FLAG runs | C0:1=P C1:1=F W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   psowarm        PASS | C0:1=P C1:1=P W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   psowarmelse    PASS-WITH-CHECKS: S3 W1:1 comes from the C1 run dir | C0:1=P C1:1=P W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   recfile        PASS-WITH-CHECKS: S1 no FLAG runs | C0:1=P C1:1=F W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   W0psowarm      PASS | C0:1=P C1:1=P W1:1=P W0:1=P C0:2=P C1:2=P W1:2=P W0:2=P C0:3=P C1:3=P W1:3=P W0:3=P
+ok   fpinfo         PASS | C0:1=P C1:1=P W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   W1elsewhere    PASS-WITH-CHECKS: S3 W1:1 comes from the C1 run dir | C0:1=P C1:1=P W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   newwarn        PASS-WITH-CHECKS: S4 no new Native GPU warning kinds in C1/W1 vs C0 | C0:1=P C1:1=P W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   hardwarn       PASS-WITH-CHECKS: S1 no FLAG runs; S4 no new Native GPU warning kinds in C1/W1 vs C0 | C0:1=P C1:1=F W1:1=P C0:2=P C1:2=P W1:2=P C0:3=P C1:3=P W1:3=P
+ok   W0info         PASS | C0:1=P C1:1=P W1:1=P W0:1=P C0:2=P C1:2=P W1:2=P W0:2=P C0:3=P C1:3=P W1:3=P W0:3=P
+ok   axis: gp compiles frames 100
+ok   axis: gp compiles stats 100
+ok   axis: gp >=100 = 6
+ok   axis: startup >=100 = 3
+ok   axis: startup >=50 = 3
+ok   axis: title fps_median 50
+ok   axis: compile sum 115 = total 115
+ok   axis: t_d3d12 1.8
+ok   axis: C1 seed done 30.0, margin 90
+ok   axis: real PSO saves line: worst 0.2 ms
+
+SMOKE (as C0): build\agent3\gameplay\runs\20261126-141029-gp-native
+pw_gates.py: 1 runs; compile source frames; marks title=title title_end=press-start gameplay=in-level end=end
+
+RUN C0:1 FLAG cold  <workspace>\build\agent3\gameplay\runs\20261126-141029-gp-native
+  clean    PASS   exit 0, close wm_close
+  route    PASS   302/302 steps (timeouts 10)
+  fp       PASS   log fp e5c874ca2b87a59d (no --expect-fp)
+  marks    PASS   title=238.26 press-start=307.35 in-level=635.98 end=879.58
+  class    PASS   cold
+  flush    FLAG   no close-flush line
+  warn     PASS   no hard Native GPU lines
+  t: d3d12 1.824, first frame 4.0, seed start None, seed done None (none) , gameplay 635.98, drain margin None s; peak_ws 3040.0 MB; seed fp mismatch None; recipes saved 1125
+  startup line None; stop None; stats intervals 0; known warnings 2; other Native GPU warning kinds 1
+  bin <workspace>\build\agent3\gameplay\bin-native; warm_from None; seed_pso fp None, fp_expected None
+  PSO saves summary None; save mutex worst None ms; cache saves 54 (with a >=50 ms frame within +-1 frame 11); stale temporaries removed None
+  band        from_s    to_s   frames  fps_mn fpsmd >=100     >=50   comp_fr    cms_fr   comp_st  block_st
+  startup        0.0  238.26    12029   51.35 59.85    17      290       497     160.5      None      None
+  title       238.26  307.35     4145    60.0  60.0     0        0        32      10.4      None      None
+  t2g         238.26  635.98    15797   39.72 58.06    93      661      1439     413.4      None      None
+  gameplay    635.98  879.58     9651   39.62 46.02    71      250       691     118.8      None      None
+  tail        879.58       -       38   36.17  37.7     0        0         0       0.0      None      None
+  frames compiles total 2627 over 37515 frames
+
+ARMS (medians over non-VOID runs)
+  arm    n    gp_comp  gp>=100  st>=100 titlefps  d3d12_s   seed_s   peak_mb
+  C0     1        691       71       17     60.0    1.824     None    3040.0
+
+CHECKS
+
+CAVEATS
+  - D12: a C1 seed built from C0 runs of the same route is best-case coverage (every gameplay PSO is in the seed).
+  - D12 / design limits: the NVIDIA DXCache warmed by earlier arms affects every arm (absolute compile ms are optimistic, ~2x per PSO on a real first install); interleave C0/C1 and keep "route-only" wording for untimed runs.
+  - Compile counts from PSO stats intervals are apportioned to bands pro rata (~10 s resolution); frames.csv pipeline_creations is per frame.
+RESULT: n/a (smoke, single run)
+ok   smoke: class PASS cold
+ok   smoke: route PASS
+ok   smoke: marks PASS
+ok   smoke: flush FLAG (old bin, no flush line)
+ok   smoke: gameplay >=100 = 71 (oracle gameplay_post 71 +-5)
+ok   smoke: band compiles sum 2627 = summary pipeline_creations 2627
+ok   smoke: t_d3d12 1.824 < first frame 4.0
+SELFTEST PASS (70 cases + axis + smoke)

@@ -1,0 +1,25 @@
+wall,t_sidecar,game_ts,kind,detail
+15:08:00.877,1.00,,run-dir,<workspace>\build\agent3\prewarm\selftest\simruns\20261125-210000-simE
+15:08:00.877,1.00,,ctl-dir,<workspace>\build\agent3\prewarm\selftest\simruns\20261125-210000-simE\toypad-ctl
+15:08:00.879,1.01,21:00:00.000,listener,port 55691
+15:08:00.879,1.01,21:00:00.000,toypad,Toypad listener active on 127.0.0.1:55691
+15:08:00.879,1.01,21:00:00.000,toypad,Toypad: pad 2 mode 3 lit 00 00 16 (on 0 off 0 count 1 speed 16)
+15:08:00.879,1.01,21:00:00.000,prompt,batman fire 1/2: /pad 2 mode 3 lit 00 00 (05|16)/ -> pad 2 in 0.2 s
+15:08:00.879,1.01,21:00:00.000,toypad,Toypad: pad 2 mode 3 lit 00 00 05 (on 0 off 0 count 1 speed 16)
+15:08:01.137,1.26,,load,LOAD batman id=1 pad=2 index=0 path_len=0 -> hangup-ok (0.00 s) [prompt]
+15:08:01.137,1.26,,prompt-done,ok place batman 2: LOAD batman id=1 pad=2 index=0 path_len=0 -> hangup-ok (0.00 s)
+15:08:01.388,1.52,21:00:00.000,toypad,Toypad: pad 3 mode 3 lit FF 00 18 (on 0 off 0 count 1 speed 15)
+15:08:01.388,1.52,21:00:00.000,zone-t0,pad 3 lit FF 00 18 speed 15 after the prompts
+15:08:01.388,1.52,21:00:00.000,zone,step 1 pad 3 wants wyldstyle: T0 + 1 s; first command in 1.0 s
+15:08:02.392,2.52,,zone,step 1 pad 3 plan: place wyldstyle 3
+15:08:02.394,2.52,,load,LOAD wyldstyle id=3 pad=3 index=2 path_len=0 -> hangup-ok (0.00 s) [zone]
+15:08:02.394,2.52,,zone,step 1 ok: place wyldstyle 3 -> LOAD wyldstyle id=3 pad=3 index=2 path_len=0 -> hangup-ok (0.00 s)
+15:08:04.410,4.54,,zone,step 1 pad 3: no handoff 2 s after the last LOAD: retry
+15:08:04.411,4.54,,remove,REMOVE wyldstyle pad=3 index=2 -> hangup-ok [zone]
+15:08:04.411,4.54,,zone,step 1 ok: remove wyldstyle -> REMOVE wyldstyle pad=3 index=2 -> hangup-ok
+15:08:04.934,5.06,,load,LOAD wyldstyle id=3 pad=3 index=2 path_len=0 -> hangup-ok (0.02 s) [zone]
+15:08:04.934,5.06,,zone,step 1 ok: place wyldstyle 3 -> LOAD wyldstyle id=3 pad=3 index=2 path_len=0 -> hangup-ok (0.02 s)
+15:08:06.947,7.07,,zone-stop,step 1 pad 3: no handoff 2 s after the retry
+15:08:07.198,7.33,21:00:00.000,toypad,Toypad: pad 2 mode 3 lit FF 6E 18 (on 0 off 0 count 1 speed 15)
+15:08:08.204,8.33,,end,run-game finished (summary.json)
+15:08:08.205,8.33,,result,"listener=True boot=none trigger=False placed=True load-confirms=0 then=off remove-confirms=0 prompts=batman:1/1 ctl=0 done/0 err route=0 ok/0 err zone=stopped: step 1 pad 3: no handoff 2 s after the retry (step 1) zone-skips=0 alerts=0 shots=0 slots: batman pad=2 index=0, wyldstyle pad=3 index=2"

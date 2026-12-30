@@ -1,0 +1,153 @@
+15:07:38 prompt sidecar: tag simD, runs <workspace>\build\agent3\prewarm\selftest\simruns, boot starter, trigger log 'Toypad: pad 3 mode 1 lit FF FF FF' mark '', 1 prompt trigger(s)
+tags ok: batman id=1 pad=2 index=0, gandalf id=2 pad=1 index=1, wyldstyle id=3 pad=3 index=2
+on: /pad 2 mode 3 lit 00 00 (05|16)/ => batman pad 2
+zone ON (delay 1 s, gap 0 s, confirm 2 s); led shots on
+15:07:39.516 run-dir <workspace>\build\agent3\prewarm\selftest\simruns\20261125-210000-simD
+15:07:39.517 ctl-dir <workspace>\build\agent3\prewarm\selftest\simruns\20261125-210000-simD\toypad-ctl
+15:07:39.517 listener port 55665
+15:07:39.517 toypad Toypad listener active on 127.0.0.1:55665
+15:07:39.517 toypad Toypad: pad 3 mode 1 lit FF FF FF (on 0 off 0 count 1 speed 16)
+15:07:39.517 trigger log /Toypad: pad 3 mode 1 lit FF FF FF/
+15:07:40.026 load LOAD batman id=1 pad=2 index=0 path_len=0 -> hangup-ok (0.00 s) [boot]
+15:07:40.146 load LOAD gandalf id=2 pad=1 index=1 path_len=0 -> hangup-ok (0.02 s) [boot]
+15:07:40.273 load LOAD wyldstyle id=3 pad=3 index=2 path_len=0 -> hangup-ok (0.03 s) [boot]
+15:07:40.524 toypad Toypad: pad 3 mode 3 lit FF 00 18 (on 0 off 0 count 1 speed 15)
+15:07:40.777 toypad Toypad: pad 3 mode 3 lit FF 00 18 (on 0 off 0 count 1 speed 15)
+15:07:41.029 toypad Toypad: pad 3 mode 3 lit FF 00 18 (on 0 off 0 count 1 speed 15)
+15:07:43.325 remove REMOVE gandalf pad=1 index=1 -> hangup-ok [ctl 001.cmd]
+15:07:43.451 remove REMOVE wyldstyle pad=3 index=2 -> hangup-ok [ctl 001.cmd]
+15:07:43.577 load LOAD gandalf id=2 pad=3 index=1 path_len=0 -> hangup-ok (0.02 s) [ctl 001.cmd]
+15:07:43.704 load LOAD wyldstyle id=3 pad=1 index=2 path_len=0 -> hangup-ok (0.03 s) [ctl 001.cmd]
+15:07:43.704 ctl 001.cmd ok: swap gandalf wyldstyle -> REMOVE gandalf pad=1 index=1 -> hangup-ok; REMOVE wyldstyle pad=3 index=2 -> hangup-ok; LOAD gandalf id=2 pad=3 index=1 path_len=0 -> hangup-ok (0.02 s); LOAD wyldstyle id=3 pad=1 index=2 path_len=0 -> hangup-ok (0.03 s)
+15:07:43.959 toypad Toypad: pad 2 mode 3 lit 00 00 16 (on 0 off 0 count 1 speed 16)
+15:07:43.959 prompt batman fire 1/2: /pad 2 mode 3 lit 00 00 (05|16)/ -> pad 2 in 0.2 s
+15:07:44.210 toypad Toypad: pad 2 mode 3 lit 00 00 05 (on 0 off 0 count 1 speed 16)
+15:07:44.226 remove REMOVE batman pad=2 index=0 -> hangup-ok [prompt]
+15:07:44.352 load LOAD batman id=1 pad=2 index=0 path_len=0 -> hangup-ok (0.02 s) [prompt]
+15:07:44.352 prompt-done ok replace batman: REMOVE batman pad=2 index=0 -> hangup-ok; LOAD batman id=1 pad=2 index=0 path_len=0 -> hangup-ok (0.02 s)
+15:07:44.603 toypad Toypad: pad 2 mode 3 lit 00 00 16 (on 0 off 0 count 1 speed 16)
+15:07:44.603 toypad Toypad: pad 2 mode 3 lit 00 00 05 (on 0 off 0 count 1 speed 16)
+15:07:44.855 toypad Toypad: pad 3 mode 3 lit FF 00 18 (on 0 off 0 count 1 speed 16)
+15:07:45.360 toypad Toypad: pad 3 mode 3 lit FF 00 18 (on 0 off 0 count 1 speed 15)
+15:07:45.360 zone-t0 pad 3 lit FF 00 18 speed 15 after the prompts
+15:07:45.360 shot zone-t0
+15:07:45.360 zone step 1 pad 3 wants wyldstyle: T0 + 1 s; first command in 1.0 s
+15:07:46.364 zone step 1 pad 3 plan: remove gandalf; remove wyldstyle; place wyldstyle 3
+15:07:46.388 remove REMOVE gandalf pad=3 index=1 -> hangup-ok [zone]
+15:07:46.388 zone step 1 ok: remove gandalf -> REMOVE gandalf pad=3 index=1 -> hangup-ok
+15:07:46.895 remove REMOVE wyldstyle pad=1 index=2 -> hangup-ok [zone]
+15:07:46.895 zone step 1 ok: remove wyldstyle -> REMOVE wyldstyle pad=1 index=2 -> hangup-ok
+15:07:47.418 load LOAD wyldstyle id=3 pad=3 index=2 path_len=0 -> hangup-ok (0.02 s) [zone]
+15:07:47.418 zone step 1 ok: place wyldstyle 3 -> LOAD wyldstyle id=3 pad=3 index=2 path_len=0 -> hangup-ok (0.02 s)
+15:07:47.670 load-confirm Toypad listener: LOAD -> pad=3 index=2 (path len 0)
+15:07:47.670 toypad Toypad: pad 2 mode 3 lit FF 6E 18 (on 0 off 0 count 1 speed 15)
+15:07:47.670 zone step 1 pad 3 handoff (pad 2 lit FF 6E 18) 0.000 s after the LOAD confirm (game_ts)
+15:07:47.671 shot zone-cue-pad2
+15:07:47.671 zone step 2 pad 2 wants gandalf: cue pad 2 lit FF 6E 18; first command in 0.3 s
+15:07:48.174 zone step 2 pad 2 plan: remove batman; place gandalf 2
+15:07:48.202 remove REMOVE batman pad=2 index=0 -> hangup-ok [zone]
+15:07:48.202 zone step 2 ok: remove batman -> REMOVE batman pad=2 index=0 -> hangup-ok
+15:07:48.706 load LOAD gandalf id=2 pad=2 index=1 path_len=0 -> hangup-ok (0.00 s) [zone]
+15:07:48.706 zone step 2 ok: place gandalf 2 -> LOAD gandalf id=2 pad=2 index=1 path_len=0 -> hangup-ok (0.00 s)
+15:07:50.720 zone step 2 pad 2: no handoff 2 s after the last LOAD: retry
+15:07:50.741 remove REMOVE gandalf pad=2 index=1 -> hangup-ok [zone]
+15:07:50.741 zone step 2 ok: remove gandalf -> REMOVE gandalf pad=2 index=1 -> hangup-ok
+15:07:51.266 load LOAD gandalf id=2 pad=2 index=1 path_len=0 -> hangup-ok (0.02 s) [zone]
+15:07:51.266 zone step 2 ok: place gandalf 2 -> LOAD gandalf id=2 pad=2 index=1 path_len=0 -> hangup-ok (0.02 s)
+15:07:51.517 load-confirm Toypad listener: LOAD -> pad=2 index=1 (path len 0)
+15:07:51.517 toypad Toypad: pad 1 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 15)
+15:07:51.517 zone step 2 pad 2 handoff (pad 1 lit FF 00 00) 0.000 s after the LOAD confirm (game_ts) (after the retry)
+15:07:51.517 shot zone-cue-pad1
+15:07:51.517 zone step 3 pad 1 wants batman: cue pad 1 lit FF 00 00; first command in 0.3 s
+15:07:52.020 zone step 3 pad 1 plan: place batman 1
+15:07:52.045 load LOAD batman id=1 pad=1 index=0 path_len=0 -> hangup-ok (0.03 s) [zone]
+15:07:52.046 zone step 3 ok: place batman 1 -> LOAD batman id=1 pad=1 index=0 path_len=0 -> hangup-ok (0.03 s)
+15:07:52.299 load-confirm Toypad listener: LOAD -> pad=1 index=0 (path len 0)
+15:07:52.299 toypad Toypad: pad 1 mode 3 lit 99 42 0E (on 0 off 0 count 1 speed 15)
+15:07:52.299 toypad Toypad: pad 2 mode 3 lit 99 42 0E (on 0 off 0 count 1 speed 15)
+15:07:52.299 toypad Toypad: pad 3 mode 3 lit 99 42 0E (on 0 off 0 count 1 speed 15)
+15:07:52.299 zone step 3 pad 1 handoff (all 3 pads 99 42 0E) 0.000 s after the LOAD confirm (game_ts)
+15:07:52.299 zone-done all 3 pads 99 42 0E, T0 + 6.9 s
+15:07:52.299 shot zone-done
+15:07:53.311 toypad Toypad: pad 1 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:53.311 alert pad 1 lit FF 00 00 speed 18: all-pads fast red state 1 starts
+15:07:53.311 toypad Toypad: pad 2 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:53.311 toypad Toypad: pad 3 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:53.563 toypad Toypad: pad 1 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:53.563 toypad Toypad: pad 2 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:53.563 toypad Toypad: pad 3 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:53.815 toypad Toypad: pad 1 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:53.815 toypad Toypad: pad 2 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:53.815 toypad Toypad: pad 3 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:54.067 toypad Toypad: pad 1 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:54.067 toypad Toypad: pad 2 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:54.067 toypad Toypad: pad 3 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:54.319 toypad Toypad: pad 1 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:54.319 toypad Toypad: pad 2 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:54.322 toypad Toypad: pad 3 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:54.577 toypad Toypad: pad 1 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:54.577 toypad Toypad: pad 2 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:54.577 toypad Toypad: pad 3 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:54.831 toypad Toypad: pad 1 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:54.832 toypad Toypad: pad 2 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:54.832 toypad Toypad: pad 3 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:55.085 toypad Toypad: pad 1 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:55.086 toypad Toypad: pad 2 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:55.086 toypad Toypad: pad 3 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:55.338 toypad Toypad: pad 1 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:55.339 toypad Toypad: pad 2 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:55.339 toypad Toypad: pad 3 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:55.592 toypad Toypad: pad 1 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:55.592 toypad Toypad: pad 2 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:55.592 toypad Toypad: pad 3 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:55.847 toypad Toypad: pad 1 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:55.847 toypad Toypad: pad 2 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:55.847 toypad Toypad: pad 3 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:55.847 toypad Toypad: pad 1 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:55.847 toypad Toypad: pad 2 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:55.847 toypad Toypad: pad 3 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:56.100 toypad Toypad: pad 1 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:56.101 toypad Toypad: pad 2 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:56.101 toypad Toypad: pad 3 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:56.353 toypad Toypad: pad 1 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:56.353 toypad Toypad: pad 2 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:56.353 toypad Toypad: pad 3 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:56.604 toypad Toypad: pad 1 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:56.604 toypad Toypad: pad 2 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:56.604 toypad Toypad: pad 3 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:56.858 toypad Toypad: pad 1 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:56.858 toypad Toypad: pad 2 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:56.858 toypad Toypad: pad 3 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:57.111 toypad Toypad: pad 1 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:57.111 toypad Toypad: pad 2 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:57.111 toypad Toypad: pad 3 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:57.364 toypad Toypad: pad 1 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:57.365 toypad Toypad: pad 2 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:57.365 toypad Toypad: pad 3 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:57.617 toypad Toypad: pad 1 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:57.617 toypad Toypad: pad 2 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:57.617 toypad Toypad: pad 3 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:57.868 toypad Toypad: pad 1 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:57.868 toypad Toypad: pad 2 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:57.868 toypad Toypad: pad 3 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:58.121 toypad Toypad: pad 1 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:58.121 toypad Toypad: pad 2 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:58.121 toypad Toypad: pad 3 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:58.374 toypad Toypad: pad 1 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:58.374 toypad Toypad: pad 2 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:58.374 toypad Toypad: pad 3 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:58.374 shot alert1-plus05s
+15:07:58.627 toypad Toypad: pad 1 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:58.627 toypad Toypad: pad 2 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:58.627 toypad Toypad: pad 3 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:58.880 toypad Toypad: pad 1 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:58.880 toypad Toypad: pad 2 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:58.880 toypad Toypad: pad 3 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:59.131 toypad Toypad: pad 1 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:59.131 toypad Toypad: pad 2 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:59.131 toypad Toypad: pad 3 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:59.383 toypad Toypad: pad 1 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:59.383 toypad Toypad: pad 2 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:59.383 toypad Toypad: pad 3 mode 3 lit FF 00 00 (on 0 off 0 count 1 speed 18)
+15:07:59.635 end run-game finished (summary.json)
+15:07:59.635 result listener=True boot=starter trigger=True placed=True load-confirms=3 then=off remove-confirms=0 prompts=batman:1/1 ctl=1 done/0 err route=0 ok/0 err zone=done zone-skips=0 alerts=1 shots=5 slots: batman pad=1 index=0, gandalf pad=2 index=1, wyldstyle pad=3 index=2

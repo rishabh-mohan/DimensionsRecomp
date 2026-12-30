@@ -1,0 +1,131 @@
+diff --git a/src/audio/nop/nop_audio_system.cpp b/src/audio/nop/nop_audio_system.cpp
+index e479311..b1b6037 100644
+--- a/src/audio/nop/nop_audio_system.cpp
++++ b/src/audio/nop/nop_audio_system.cpp
+@@ -12,8 +12,83 @@
+ #include <rex/audio/flags.h>
+ #include <rex/audio/nop/nop_audio_system.h>
+ 
++#include <chrono>
++#include <condition_variable>
++#include <mutex>
++#include <thread>
++
++#include <rex/audio/audio_driver.h>
++
+ namespace rex::audio::nop {
+ 
++namespace {
++
++// agent17 PC port of M18 patch 20 (Android NullAudioDriver), verbatim logic:
++// discards frames but hands the client semaphore back at the real-time rate.
++class NullAudioDriver final : public AudioDriver {
++ public:
++  NullAudioDriver(memory::Memory* memory, rex::thread::Semaphore* semaphore)
++      : AudioDriver(memory), semaphore_(semaphore), thread_([this] { Run(); }) {}
++
++  ~NullAudioDriver() override {
++    {
++      std::lock_guard<std::mutex> lock(mutex_);
++      running_ = false;
++    }
++    cv_.notify_all();
++    thread_.join();
++  }
++
++  void SubmitFrame(uint32_t /*samples_ptr*/) override {
++    {
++      std::lock_guard<std::mutex> lock(mutex_);
++      ++pending_;
++    }
++    cv_.notify_one();
++  }
++
++ private:
++  // 256 samples per channel at 48 kHz.
++  static constexpr std::chrono::microseconds kFramePeriod{5333};
++
++  void Run() {
++    auto next = std::chrono::steady_clock::now();
++    std::unique_lock<std::mutex> lock(mutex_);
++    while (running_) {
++      cv_.wait(lock, [this] { return !running_ || pending_ > 0; });
++      if (!running_) {
++        break;
++      }
++      auto now = std::chrono::steady_clock::now();
++      if (next < now) {
++        next = now;  // no burst after an idle gap
++      }
++      next += kFramePeriod;
++      if (cv_.wait_until(lock, next, [this] { return !running_; })) {
++        break;
++      }
++      --pending_;
++      lock.unlock();
++      semaphore_->Release(1, nullptr);
++      lock.lock();
++    }
++  }
++
++  rex::thread::Semaphore* semaphore_;
++  std::mutex mutex_;
++  std::condition_variable cv_;
++  bool running_ = true;
++  uint32_t pending_ = 0;
++  std::thread thread_;  // last: starts after the members above are built
++};
++
++}  // namespace
++
++// Used by SDLAudioSystem::CreateDriver when audio_null_driver=true (agent17 PC test).
++AudioDriver* CreateNullAudioDriver(memory::Memory* memory, rex::thread::Semaphore* semaphore) {
++  return new NullAudioDriver(memory, semaphore);
++}
++
+ std::unique_ptr<AudioSystem> NopAudioSystem::Create(
+     runtime::FunctionDispatcher* function_dispatcher) {
+   return std::make_unique<NopAudioSystem>(function_dispatcher);
+diff --git a/src/audio/sdl/sdl_audio_system.cpp b/src/audio/sdl/sdl_audio_system.cpp
+index 68da0cf..3a14aef 100644
+--- a/src/audio/sdl/sdl_audio_system.cpp
++++ b/src/audio/sdl/sdl_audio_system.cpp
+@@ -12,6 +12,14 @@
+ #include <rex/audio/flags.h>
+ #include <rex/audio/sdl/sdl_audio_driver.h>
+ #include <rex/audio/sdl/sdl_audio_system.h>
++#include <rex/logging.h>
++
++REXCVAR_DEFINE_BOOL(audio_null_driver, false, "Audio",
++                    "agent17 test: use the Android NullAudioDriver (M18 patch 20) instead of SDL");
++
++namespace rex::audio::nop {
++AudioDriver* CreateNullAudioDriver(memory::Memory* memory, rex::thread::Semaphore* semaphore);
++}  // namespace rex::audio::nop
+ 
+ namespace rex::audio::sdl {
+ 
+@@ -32,6 +40,11 @@ void SDLAudioSystem::Initialize() {
+ X_STATUS SDLAudioSystem::CreateDriver([[maybe_unused]] size_t index,
+                                       rex::thread::Semaphore* semaphore, AudioDriver** out_driver) {
+   assert_not_null(out_driver);
++  if (REXCVAR_GET(audio_null_driver)) {
++    REXAPU_INFO("audio_null_driver: NullAudioDriver for client {}", index);
++    *out_driver = rex::audio::nop::CreateNullAudioDriver(memory_, semaphore);
++    return X_STATUS_SUCCESS;
++  }
+   auto driver = new SDLAudioDriver(memory_, semaphore);
+   if (!driver->Initialize()) {
+     driver->Shutdown();
+@@ -46,7 +59,10 @@ X_STATUS SDLAudioSystem::CreateDriver([[maybe_unused]] size_t index,
+ void SDLAudioSystem::DestroyDriver(AudioDriver* driver) {
+   assert_not_null(driver);
+   auto sdldriver = dynamic_cast<SDLAudioDriver*>(driver);
+-  assert_not_null(sdldriver);
++  if (!sdldriver) {
++    delete driver;  // NullAudioDriver (audio_null_driver)
++    return;
++  }
+   sdldriver->Shutdown();
+   delete sdldriver;
+ }

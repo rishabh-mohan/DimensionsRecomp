@@ -1,0 +1,102 @@
+diff --git a/old/RUN-EXPLORE.cmd b/new/RUN-EXPLORE.cmd
+index 1c28d94..d4c6338 100644
+--- a/old/RUN-EXPLORE.cmd
++++ b/new/RUN-EXPLORE.cmd
+@@ -1,5 +1,5 @@
+ @echo off
+-rem RUN-EXPLORE.cmd - M3 gameplay task: ONE visible exploration run (native4bp) of the scripted gameplay route.
++rem RUN-EXPLORE.cmd - M3 gameplay task: ONE visible exploration run (native6pack) of the scripted gameplay route.
+ rem   RUN-EXPLORE.cmd            real run (interactive desktop; ~17-27 min incl. bin check; self-closing)
+ rem   RUN-EXPLORE.cmd dryrun     no game: checks, command lines, run-game -DryRun, self-tests; exit 0 = pass (HEAVY I/O:
+ rem                              copies + hashes the pinned native bins, ~382 MB)
+@@ -14,7 +14,7 @@ rem Kit pins: every file this kit runs or reads as code/data is sha256-pinned he
+ rem any mismatch refuses with exit 3 before anything starts. Paths are relative to the WS (three levels up).
+ setlocal
+ set "GP=%~dp0"
+-set "GPPIN_01=82EBF1BCE9E64346D1A0381F4A9C58F46138088B68186FA703A60328C587183B|build\agent3\gameplay\gameplay-run.ps1"
++set "GPPIN_01=A7EDD929CD712BAF3D02EB8A8EDEEEDF5C70137C13E490E57B4DA15647B1EA6C|build\agent3\gameplay\gameplay-run.ps1"
+ set "GPPIN_02=4BE7E90E16F08AAA5C7E069442DF8F602E79385FE287A5FA3FD4BD9521A1F776|build\agent3\gameplay\gameplay-watch.ps1"
+ set "GPPIN_03=E33DF65402DF053C0DBA5328632A14A0B6B90831EA0E51B1DD319C98501C8F50|build\agent3\gameplay\gameplay_post.py"
+ set "GPPIN_04=2C1977DE3652DF2496F57C9D4B10D0E73008871F8DF3B516D62DB52D59004D50|build\agent3\gameplay\gen_gameplay_route.py"
+diff --git a/old/RUN-GAMEPLAY.cmd b/new/RUN-GAMEPLAY.cmd
+index 155c53b..6ecd0a6 100644
+--- a/old/RUN-GAMEPLAY.cmd
++++ b/new/RUN-GAMEPLAY.cmd
+@@ -1,5 +1,5 @@
+ @echo off
+-rem RUN-GAMEPLAY.cmd - M3 gameplay task: the scripted gameplay route on native4bp, then xenos (devfinal2).
++rem RUN-GAMEPLAY.cmd - M3 gameplay task: the scripted gameplay route on native6pack, then xenos (devfinal2).
+ rem   RUN-GAMEPLAY.cmd            real run (interactive desktop; ~2 x 15-25 min, cap 25 min each; self-closing)
+ rem   RUN-GAMEPLAY.cmd dryrun     no game: checks, command lines, run-game -DryRun, self-tests; exit 0 = pass (HEAVY I/O:
+ rem                               copies + hashes the pinned native and xenos bins, ~600 MB)
+@@ -18,7 +18,7 @@ rem Kit pins: every file this kit runs or reads as code/data is sha256-pinned he
+ rem any mismatch refuses with exit 3 before anything starts. Paths are relative to the WS (three levels up).
+ setlocal
+ set "GP=%~dp0"
+-set "GPPIN_01=82EBF1BCE9E64346D1A0381F4A9C58F46138088B68186FA703A60328C587183B|build\agent3\gameplay\gameplay-run.ps1"
++set "GPPIN_01=A7EDD929CD712BAF3D02EB8A8EDEEEDF5C70137C13E490E57B4DA15647B1EA6C|build\agent3\gameplay\gameplay-run.ps1"
+ set "GPPIN_02=4BE7E90E16F08AAA5C7E069442DF8F602E79385FE287A5FA3FD4BD9521A1F776|build\agent3\gameplay\gameplay-watch.ps1"
+ set "GPPIN_03=E33DF65402DF053C0DBA5328632A14A0B6B90831EA0E51B1DD319C98501C8F50|build\agent3\gameplay\gameplay_post.py"
+ set "GPPIN_04=2C1977DE3652DF2496F57C9D4B10D0E73008871F8DF3B516D62DB52D59004D50|build\agent3\gameplay\gen_gameplay_route.py"
+diff --git a/old/RUN-MANUAL.cmd b/new/RUN-MANUAL.cmd
+index e1bf112..f75f078 100644
+--- a/old/RUN-MANUAL.cmd
++++ b/new/RUN-MANUAL.cmd
+@@ -1,5 +1,5 @@
+ @echo off
+-rem RUN-MANUAL.cmd - M3 gameplay kit: ONE visible, hand-driven session (native4bp), untimed, NO scripted input.
++rem RUN-MANUAL.cmd - M3 gameplay kit: ONE visible, hand-driven session (native6pack), untimed, NO scripted input.
+ rem   RUN-MANUAL.cmd            real run (interactive desktop; bin check ~1-2 min, then the game for 1200 s; self-closing)
+ rem   RUN-MANUAL.cmd dryrun     no game: checks, command lines, run-game -DryRun, self-tests; exit 0 = pass (HEAVY I/O:
+ rem                             copies + hashes the pinned native bins, ~382 MB)
+@@ -14,7 +14,7 @@ rem Kit pins: every file this kit runs or reads as code/data is sha256-pinned he
+ rem any mismatch refuses with exit 3 before anything starts. Paths are relative to the WS (three levels up).
+ setlocal
+ set "GP=%~dp0"
+-set "GPPIN_01=82EBF1BCE9E64346D1A0381F4A9C58F46138088B68186FA703A60328C587183B|build\agent3\gameplay\gameplay-run.ps1"
++set "GPPIN_01=A7EDD929CD712BAF3D02EB8A8EDEEEDF5C70137C13E490E57B4DA15647B1EA6C|build\agent3\gameplay\gameplay-run.ps1"
+ set "GPPIN_02=4BE7E90E16F08AAA5C7E069442DF8F602E79385FE287A5FA3FD4BD9521A1F776|build\agent3\gameplay\gameplay-watch.ps1"
+ set "GPPIN_03=E33DF65402DF053C0DBA5328632A14A0B6B90831EA0E51B1DD319C98501C8F50|build\agent3\gameplay\gameplay_post.py"
+ set "GPPIN_04=2C1977DE3652DF2496F57C9D4B10D0E73008871F8DF3B516D62DB52D59004D50|build\agent3\gameplay\gen_gameplay_route.py"
+diff --git a/old/gameplay-run.ps1 b/new/gameplay-run.ps1
+index 9542e78..fc6a9b7 100644
+--- a/old/gameplay-run.ps1
++++ b/new/gameplay-run.ps1
+@@ -28,7 +28,7 @@
+ #                explore / xenosonly or without nativeonly): the native arm runs build\agent16\pack\native6pack-bin (MANIFEST
+ #                6D841C1E..D9A6, fp e5c874ca2b87a59d) from its own copy bin-native6 (bin-native and bin-native5 are not touched),
+ #                tag gp6-native, trace dir trace-native6-<stamp>, post --expect-fp e5c874ca2b87a59d.
+-#                Without cand5 / cand6 nothing changes (native4bp-bin, bin-native, gp-native, trace-native-<stamp>, 39129c4c).
++#                Without cand5 / cand6 nothing changes (native6pack-bin, bin-native, gp-native, trace-native-<stamp>, e5c874ca).
+ #   dryrun       no game: preconditions (reported), pin + copy checks, the real command lines, run-game -DryRun per arm
+ #                (also parses the route), route = generator output, prompt sidecar --help + self-test + tag check, watcher + post
+ #                self-tests; removes dryrun-runs. Prints DRY RUN ALL PASS and exits 0 when everything passes.
+@@ -39,7 +39,7 @@
+ #      -InputScript <route> -Cvar <cap> [-Env LEGO_NATIVE_TRACE_DIR=<abs>]; each run gets a fresh <run>\user (sandbox
+ #      profile/saves: the user's own profile is never read or written). VPad = harness default
+ #      build\agent3\vpad\xinput1_4.dll (read-only; nothing under build\agent3\vpad is touched).
+-#   native: build\agent16\pack\native4bp-bin (MANIFEST C5181520..A690, fp 39129c4c059be5f0), native_fps_limit=60, trace on
++#   native: build\agent16\pack\native6pack-bin (MANIFEST 6D841C1E..D9A6, fp e5c874ca2b87a59d; promote6, was native4bp-bin), native_fps_limit=60, trace on
+ #           (with 'cand5': native5pack-bin; with 'cand6': native6pack-bin; see above).
+ #   xenos : build\agent2\devfinal2-bin (MANIFEST 4A4A13ED..982D, BIN-PINS.md), framerate_limit=60.
+ #   (caps as M8's build\agent8\s5\matrix-s5-baseline.json). Pinned dirs are only read: sha256-checked copies in
+@@ -135,8 +135,8 @@ function Sync-Copy([string]$src, [string]$dst) {
+ }
+ 
+ $allArms = @(
+-    [pscustomobject]@{ name = 'native'; pinned = (Join-Path $ws 'build\agent16\pack\native4bp-bin'); copy = (Join-Path $kit 'bin-native')
+-        manifest = 'C518152026695279993085A8497E7B14D318C1DFF54B57F2767670B90A7AA690'; cvar = 'native_fps_limit=60'; trace = $true; tr = 'native' },
++    [pscustomobject]@{ name = 'native'; pinned = (Join-Path $ws 'build\agent16\pack\native6pack-bin'); copy = (Join-Path $kit 'bin-native')
++        manifest = '6D841C1E7D03B8A40B595E6ABDBBA02ACA4F478587623F6CC530FFA5E5BFD9A6'; cvar = 'native_fps_limit=60'; trace = $true; tr = 'native' },
+     [pscustomobject]@{ name = 'xenos'; pinned = (Join-Path $ws 'build\agent2\devfinal2-bin'); copy = (Join-Path $kit 'bin-xenos')
+         manifest = '4A4A13EDFBFF6A5F32798837A4156256A5A58A2C44579F272B5147768E50982D'; cvar = 'framerate_limit=60'; trace = $false; tr = 'xenos' }
+ )
+@@ -150,7 +150,7 @@ if ($Cand6) {   # arm name stays 'native' (post: --arm native=..., native finger
+ }
+ $want = if ($words -contains 'nativeonly') { @('native') } elseif ($words -contains 'xenosonly') { @('xenos') } elseif ($Explore -or $Manual) { @('native') } else { @('native', 'xenos') }
+ $arms = @($allArms | Where-Object { $want -contains $_.name })
+-$nativeFp = if ($Cand5) { 'a349d5292f67b127' } elseif ($Cand6) { 'e5c874ca2b87a59d' } else { '39129c4c059be5f0' }
++$nativeFp = if ($Cand5) { 'a349d5292f67b127' } elseif ($Cand6) { 'e5c874ca2b87a59d' } else { 'e5c874ca2b87a59d' }
+ $wiringFp = '39129c4c059be5f0'   # dryrun native wiring stand-in: M16's native4bp smoke run (always 39129c4c)
+ Say "gameplay $(if ($Manual) { 'MANUAL' } elseif ($Explore) { 'EXPLORE' } else { 'ROUTE' }) $(if ($DryRun) { 'DRY RUN (no game)' } else { 'REAL RUN' }); arms $($want -join ', '); route $(if ($Manual) { 'none (manual: no -InputScript, default SDL input)' } else { $route }); -Seconds $Seconds; WS $ws"
+ if ($Dump) { Say "DIAGNOSTIC: dump run, timing invalid, miss cache OFF (LEGO_DUMP_MISSING_SHADERS=$(Join-Path $kit "shader-dumps-native-$stamp"))" }

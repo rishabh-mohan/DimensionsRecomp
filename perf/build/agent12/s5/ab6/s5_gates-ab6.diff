@@ -1,0 +1,107 @@
+﻿diff --git a/build/agent12/s5/s5_gates.py b/build/agent12/s5/ab6/s5_gates.py
+index 998d5e5..2496569 100644
+--- a/build/agent12/s5/s5_gates.py
++++ b/build/agent12/s5/ab6/s5_gates.py
+@@ -9,7 +9,9 @@ Window (M8 contract, 17:22): starts at the first frame with draws >= --anchor (1
+ 
+ Gates (each PASS / FLAG / VOID / NODATA; run verdict = VOID if any VOID, else FLAG if any FLAG/NODATA, else PASS):
+   clean     exit 0, wm_close, no WER / dump / crash event
+-  cold      seed_xenos null (cold shader cache); VOID if seeded unless --warm
++  cold      seeded = seed_cache non-null or seed_xenos non-null; VOID if seeded unless --warm. With --warm (AB6 warm
++            per-bin PSO chain): unseeded -> FLAG (cache cold); seed_cache.files != 2 (native-pso.bin +
++            native-pso-recipes.bin) -> FLAG; seed source run.json bin_dir != run bin_dir -> FLAG; else PASS
+   3d        first >=thr3d frame exists; anchor (>=anchor draws) exists; anchor sustain; anchor-to-last-press time
+   span      window covered (+ --margin s before the close); window must not run past the end of the attract 3D
+             (low-band or flat-draws detector): past >= 5 s -> VOID, 0-5 s -> FLAG
+@@ -236,11 +238,33 @@ def analyse(rd, a):
+             '; info flags: %s' % ', '.join(str(x) for x in run['flags_info']) if run.get('flags_info') else ''))
+ 
+     # ---- cold ----
+-    seed = run.get('seed_xenos')
+-    if seed in (None, '', False):
+-        G['cold'] = gate('PASS', 'seed_xenos null (cold)')
++    # AB6 (run-timing 72B8C69C): seed_cache = null, or {requested=<source run dir>, source_dir, recipes_only, dest,
++    # files=[{name, source, bytes, sha256}] x2}; seed_xenos = the -SeedCache string when seeded (xenos and native)
++    sc, sx = run.get('seed_cache'), run.get('seed_xenos')
++    seeded = isinstance(sc, dict) or bool(sc) or sx not in (None, '', False)
++    if not seeded:
++        G['cold'] = gate('FLAG' if a.warm else 'PASS', 'unseeded (cache cold) in a --warm set' if a.warm else 'unseeded (cold)')
++    elif not a.warm:
++        G['cold'] = gate('VOID', 'seeded: %s' % ((sc or {}).get('requested') if isinstance(sc, dict) else (sc or sx),))
+     else:
+-        G['cold'] = gate('PASS' if a.warm else 'VOID', 'seeded: %s' % (seed,))
++        w, src = [], None
++        if isinstance(sc, dict):
++            src = sc.get('requested')
++            names = sorted(str((x or {}).get('name', '')).lower() for x in (sc.get('files') or []) if isinstance(x, dict))
++            if len(sc.get('files') or []) != 2:
++                w.append('seed_cache files %d != 2' % len(sc.get('files') or []))
++            elif names != ['native-pso-recipes.bin', 'native-pso.bin']:
++                w.append('seed_cache files %s' % names)
++            if src:
++                sb = rjson(os.path.join(str(src), 'run.json')).get('bin_dir')
++                bb = lambda p: os.path.basename(str(p).replace('/', '\\').rstrip('\\')).lower()
++                if sb and run.get('bin_dir') and bb(sb) != bb(run.get('bin_dir')):
++                    w.append('seed source bin %s != run bin %s' % (bb(sb), bb(run.get('bin_dir'))))
++        elif sc:
++            src = sc; w.append('seed_cache not an object (no file list)')
++        else:  # seed_xenos only (xenos -SeedCache runs without a seed_cache record)
++            src = sx
++        G['cold'] = gate('FLAG' if w else 'PASS', '; '.join(w + ['seeded from %s' % src]))
+ 
+     # ---- 3D / anchor ----
+     i3d = next((i for i, d in enumerate(dr) if d >= a.thr3d), None)
+@@ -764,6 +788,17 @@ def selftest():
+     a = parser().parse_args(['--span', '120', '--cap', 'none'])
+     def d3(t):  # front end 220, pre-3D 790 at 82 s, 3D scenes (change every 7 s) from 105 s, flat 766 after 275 s
+         return 220 if t < 82 else (790 if t < 105 else (3000 + 1500 * (int(t / 7) % 3) if t < 275 else 766))
++    # AB6 seed sources (run-timing 72B8C69C seed_cache shape): same bin as _mk native runs, and another bin
++    src_same, src_other = os.path.join(td, '_src_same'), os.path.join(td, '_src_other')
++    for sdir, b in ((src_same, 'x\\nativefinal2-bin'), (src_other, 'x\\native6pack-bin')):
++        os.makedirs(sdir, exist_ok=True)
++        with open(os.path.join(sdir, 'run.json'), 'w') as f:
++            json.dump({'tag': os.path.basename(sdir), 'bin_dir': b}, f)
++    def seed_rec(src, nfiles=2):
++        fl = [{'name': n, 'source': src + '\\cache\\' + n, 'bytes': 1000, 'sha256': 'AB' * 32}
++              for n in ('native-pso.bin', 'native-pso-recipes.bin')[:nfiles]]
++        return {'seed_xenos': src, 'params': {'seed_cache': src},
++                'seed_cache': {'requested': src, 'source_dir': src + '\\cache', 'recipes_only': False, 'dest': 'd', 'files': fl}}
+     cases = [
+         ('good', dict(draws_fn=d3, n=17000), {'verdict': 'PASS'}),
+         ('short', dict(draws_fn=d3, n=10000), {'span': 'VOID'}),
+@@ -775,6 +810,18 @@ def selftest():
+         ('nocool', dict(draws_fn=d3, n=17000, cd=None), {'cooldown': 'FLAG'}),
+         ('cooltimeout', dict(draws_fn=d3, n=17000, cd={'met': False, 'timed_out': True}), {'cooldown': 'FLAG'}),
+         ('seeded', dict(draws_fn=d3, n=17000, run_extra={'seed_xenos': 'x'}), {'cold': 'VOID'}),
++        ('AB6nowarmseeded', dict(draws_fn=d3, n=40000, ft_ms=6.0, native=True, frames_name='native-frames.csv', run_extra=seed_rec(src_same)),
++         {'cold': 'VOID'}),
++        ('AB6warmseeded', dict(draws_fn=d3, n=40000, ft_ms=6.0, native=True, frames_name='native-frames.csv', run_extra=seed_rec(src_same)),
++         {'cold': 'PASS', 'verdict': 'PASS'}, ['--warm']),
++        ('AB6warmunseeded', dict(draws_fn=d3, n=40000, ft_ms=6.0, native=True, frames_name='native-frames.csv', run_extra={'seed_cache': None, 'seed_xenos': None}),
++         {'cold': 'FLAG'}, ['--warm']),
++        ('AB6coldnull', dict(draws_fn=d3, n=40000, ft_ms=6.0, native=True, frames_name='native-frames.csv', run_extra={'seed_cache': None, 'seed_xenos': None}),
++         {'cold': 'PASS'}),
++        ('AB6files1', dict(draws_fn=d3, n=40000, ft_ms=6.0, native=True, frames_name='native-frames.csv', run_extra=seed_rec(src_same, nfiles=1)),
++         {'cold': 'FLAG'}, ['--warm']),
++        ('AB6otherbin', dict(draws_fn=d3, n=40000, ft_ms=6.0, native=True, frames_name='native-frames.csv', run_extra=seed_rec(src_other)),
++         {'cold': 'FLAG'}, ['--warm']),
+         ('exit1', dict(draws_fn=d3, n=17000, run_extra={'exit_code': 1}), {'clean': 'VOID'}),
+         ('pressinwin', dict(draws_fn=d3, n=17000, presses=(54, 63, 72, 150)), {'input': 'VOID'}),
+         ('capfail', dict(draws_fn=d3, n=30000, ft_ms=8.0, run_extra={'effective_cap': 60}), {'cap': 'VOID'}, ['--cap', '60']),
+@@ -870,13 +917,14 @@ def selftest():
+     # --runs-root scored filter: run-matrix dir names <HHmm>-<tag>[-r<i> on collision]; tag read from run.json
+     rr = os.path.join(td, 'runsroot')
+     for dn, tag in (('1840-cold-ship60', 'cold-ship60'), ('1840-cold-ship60-r2', 'cold-ship60'), ('1846-warm1-nat60', 'warm1-nat60'),
+-                    ('1850-ship60-r1', 'ship60-r1'), ('1856-n4bp60-r1', 'n4bp60-r1'), ('1902-natU-r2', 'natU-r2'), ('junk', None)):
++                    ('1850-ship60-r1', 'ship60-r1'), ('1856-n4bp60-r1', 'n4bp60-r1'), ('1902-natU-r2', 'natU-r2'), ('junk', None),
++                    ('1231-cold-n6', 'cold-n6'), ('1236-cold-nat', 'cold-nat'), ('1241-n6-r1', 'n6-r1'), ('1330-n6U-r1', 'n6U-r1')):
+         os.makedirs(os.path.join(rr, dn))
+         if tag:
+             with open(os.path.join(rr, dn, 'run.json'), 'w') as f:
+                 json.dump({'tag': tag}, f)
+     got = [os.path.basename(x) for x in scored_dirs(rr, a)]
+-    good = got == ['1850-ship60-r1', '1856-n4bp60-r1', '1902-natU-r2'] and len(a.skipped) == 4
++    good = got == ['1241-n6-r1', '1330-n6U-r1', '1850-ship60-r1', '1856-n4bp60-r1', '1902-natU-r2'] and len(a.skipped) == 6
+     ok &= good
+     print('%-12s %s got %s skipped %s' % ('runs-root', 'ok ' if good else 'BAD', got, a.skipped))
+     print('SELFTEST', 'PASS' if ok else 'FAIL', td)

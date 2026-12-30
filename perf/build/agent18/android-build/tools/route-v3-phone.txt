@@ -1,0 +1,469 @@
+# M18 phone copy of build\agent17\vk-run\kit3\route-v3.txt (read-only original). Identical up to "mark title"; after it every
+# sleep is x3 and wait_log timeouts x3 (the N30 runs the title/menus at ~4-7 fps). Run with route_runner --time-scale 1.
+# build/agent17/vk-run/kit3/route-v3.txt - M17 phase 3: Vulkan (xenos) gameplay route. Generated: head + 2x walk block.
+# Adapted from build\agent3\gameplay\gameplay-route.txt (native, gated on 'Native frontend transition' lines, which the
+# Vulkan arms do not log: native_settings_frontend is off). Gates here use Toy Pad LED lines (logged on both paths) and
+# timed sleeps with the same input order. Native reference: runs\20261126-161014-gppw1-native (title 16:14:11, START
+# accepted 16:14:27, story 16:16:01, prompts to 16:19:18, zone 16:21:58). Sleeps are ~1.5x native for slower Vulkan.
+# Needs kit3\gameplay\prompt_sidecar.py beside it (RUN-VK3.ps1 starts it): tags 2 s after the all-pads-white line,
+# then answers the 3 story figure prompts and the zone step from the LEDs.
+wait_first_frame 240
+mark first-frame
+sleep 50                                        # install prompt ('install 536 MB'); v2: START at 58 s ignored, A at 67 s -> white
+press A
+wait_log "Toypad: pad 3 mode 1 lit FF FF FF" 25 # -> all pads white
+press A                                         # retries; once white was seen these match the next progress line
+wait_log "Toypad: pad 3 mode 1 lit FF FF FF|Toypad listener: LOAD|pad 3 mode 3 lit 99 42 0E" 20
+press A                                         # (harmless after white: native pressed A 6x here)
+wait_log "Toypad: pad 3 mode 1 lit FF FF FF|Toypad listener: LOAD|pad 3 mode 3 lit 99 42 0E" 20
+mark pads-white
+sleep 2
+press A                                         # native: 6x A to leave the install prompt (7 -> 0)
+sleep 6
+press A
+sleep 6
+press A
+sleep 6
+press A
+sleep 6
+press A
+sleep 6
+press A
+sleep 6
+wait_log "pad 3 mode 3 lit 99 42 0E" 120        # intro (amber)
+mark intro
+wait_log "pad 3 mode 3 lit FF 00 00 \(on 0 off 0 count 1 speed 30\)" 600   # title (rainbow cycle start; v2: 299 s)
+sleep 3
+mark title
+sleep 36                                        # title gate settle (native: START at +3.8 s was ignored)
+press START                                     # title gate 1/6 (extra STARTs on screen 13 are harmless, native)
+sleep 30
+press START
+sleep 30
+press START
+sleep 30
+press START
+sleep 30
+press START
+sleep 30
+press START
+sleep 30
+mark press-start
+press B                                         # 13 -> updates panel -> 0
+sleep 18
+press A                                         # -> store notice (5)
+sleep 12
+mark store-notice
+press A                                         # OK
+sleep 12
+press B                                         # -> main menu (17)
+sleep 15
+mark main-menu
+stick L 30000 0 250                             # Credits -> New Game
+sleep 6
+press A                                         # -> save slots (47)
+sleep 15
+press A                                         # slot 1 -> confirm (49)
+sleep 15
+press A                                         # -> autosave notice (54)
+sleep 24
+press A                                         # -> Toy Pad picture (55)
+sleep 15
+press A                                         # -> story
+wait_log "pad 3 mode 3 lit 00 00 00 \(on 0 off 0 count 1 speed 3\)" 90   # STORY GATE (native: 23 ms after 55 -> 0)
+mark story
+wait_log "Toypad listener: LOAD -> pad=2" 1800
+mark s-batman
+sleep 30
+wait_log "Toypad listener: LOAD -> pad=3" 1800
+mark s-gandalf
+sleep 30
+wait_log "Toypad listener: LOAD -> pad=1" 1800
+mark s-wyldstyle
+sleep 30
+sleep 180                                        # observe
+mark o-60
+press A
+sleep 24
+press START
+sleep 15
+press A
+sleep 24
+mark in-level
+# --- walk/fight block 1 (= native gameplay-route.txt lines 122-307) ---
+stick L 0 30000 2000
+press X 3 150 250                               # attack x3
+mark w01-a
+stick L 30000 0 2000
+press A                                         # jump
+stick L 0 -30000 2000
+hold B 1500                                     # build / use
+stick L -30000 0 2000
+stick R 20000 0 800                             # camera
+press X 2 150 250
+stick L 30000 0 2000
+press X 3 150 250                               # attack x3
+mark w02-a
+stick L 0 -30000 2000
+press A                                         # jump
+stick L -30000 0 2000
+hold B 1500                                     # build / use
+stick L 0 30000 2000
+stick R 20000 0 800                             # camera
+press X 2 150 250
+stick L 0 -30000 2000
+press X 3 150 250                               # attack x3
+mark w03-a
+stick L -30000 0 2000
+press A                                         # jump
+stick L 0 30000 2000
+hold B 1500                                     # build / use
+mark w03-b
+stick L 30000 0 2000
+stick R 20000 0 800                             # camera
+press X 2 150 250
+stick L -30000 0 2000
+press X 3 150 250                               # attack x3
+mark w04-a
+stick L 0 30000 2000
+press A                                         # jump
+stick L 30000 0 2000
+hold B 1500                                     # build / use
+stick L 0 -30000 2000
+stick R 20000 0 800                             # camera
+press X 2 150 250
+stick L 0 30000 2000
+press X 3 150 250                               # attack x3
+mark w05-a
+stick L 30000 0 2000
+press A                                         # jump
+stick L 0 -30000 2000
+hold B 1500                                     # build / use
+stick L -30000 0 2000
+stick R 20000 0 800                             # camera
+press X 2 150 250
+stick L 30000 0 2000
+press X 3 150 250                               # attack x3
+mark w06-a
+stick L 0 -30000 2000
+press A                                         # jump
+stick L -30000 0 2000
+hold B 1500                                     # build / use
+mark w06-b
+stick L 0 30000 2000
+stick R 20000 0 800                             # camera
+press X 2 150 250
+stick L 0 -30000 2000
+press X 3 150 250                               # attack x3
+mark w07-a
+stick L -30000 0 2000
+press A                                         # jump
+stick L 0 30000 2000
+hold B 1500                                     # build / use
+stick L 30000 0 2000
+stick R 20000 0 800                             # camera
+press X 2 150 250
+stick L -30000 0 2000
+press X 3 150 250                               # attack x3
+mark w08-a
+stick L 0 30000 2000
+press A                                         # jump
+stick L 30000 0 2000
+hold B 1500                                     # build / use
+stick L 0 -30000 2000
+stick R 20000 0 800                             # camera
+press X 2 150 250
+stick L 0 30000 2000
+press X 3 150 250                               # attack x3
+mark w09-a
+stick L 30000 0 2000
+press A                                         # jump
+stick L 0 -30000 2000
+hold B 1500                                     # build / use
+mark w09-b
+stick L -30000 0 2000
+stick R 20000 0 800                             # camera
+press X 2 150 250
+stick L 30000 0 2000
+press X 3 150 250                               # attack x3
+mark w10-a
+stick L 0 -30000 2000
+press A                                         # jump
+stick L -30000 0 2000
+hold B 1500                                     # build / use
+stick L 0 30000 2000
+stick R 20000 0 800                             # camera
+press X 2 150 250
+stick L 0 -30000 2000
+press X 3 150 250                               # attack x3
+mark w11-a
+stick L -30000 0 2000
+press A                                         # jump
+stick L 0 30000 2000
+hold B 1500                                     # build / use
+stick L 30000 0 2000
+stick R 20000 0 800                             # camera
+press X 2 150 250
+stick L -30000 0 2000
+press X 3 150 250                               # attack x3
+mark w12-a
+stick L 0 30000 2000
+press A                                         # jump
+stick L 30000 0 2000
+hold B 1500                                     # build / use
+mark w12-b
+stick L 0 -30000 2000
+stick R 20000 0 800                             # camera
+press X 2 150 250
+stick L 0 30000 2000
+press X 3 150 250                               # attack x3
+mark w13-a
+stick L 30000 0 2000
+press A                                         # jump
+stick L 0 -30000 2000
+hold B 1500                                     # build / use
+stick L -30000 0 2000
+stick R 20000 0 800                             # camera
+press X 2 150 250
+stick L 30000 0 2000
+press X 3 150 250                               # attack x3
+mark w14-a
+stick L 0 -30000 2000
+press A                                         # jump
+stick L -30000 0 2000
+hold B 1500                                     # build / use
+stick L 0 30000 2000
+stick R 20000 0 800                             # camera
+press X 2 150 250
+stick L 0 -30000 2000
+press X 3 150 250                               # attack x3
+mark w15-a
+stick L -30000 0 2000
+press A                                         # jump
+stick L 0 30000 2000
+hold B 1500                                     # build / use
+mark w15-b
+stick L 30000 0 2000
+stick R 20000 0 800                             # camera
+press X 2 150 250
+stick L -30000 0 2000
+press X 3 150 250                               # attack x3
+mark w16-a
+stick L 0 30000 2000
+press A                                         # jump
+stick L 30000 0 2000
+hold B 1500                                     # build / use
+stick L 0 -30000 2000
+stick R 20000 0 800                             # camera
+press X 2 150 250
+stick L 0 30000 2000
+press X 3 150 250                               # attack x3
+mark w17-a
+stick L 30000 0 2000
+press A                                         # jump
+stick L 0 -30000 2000
+hold B 1500                                     # build / use
+stick L -30000 0 2000
+stick R 20000 0 800                             # camera
+press X 2 150 250
+stick L 30000 0 2000
+press X 3 150 250                               # attack x3
+mark w18-a
+stick L 0 -30000 2000
+press A                                         # jump
+stick L -30000 0 2000
+hold B 1500                                     # build / use
+mark w18-b
+stick L 0 30000 2000
+stick R 20000 0 800                             # camera
+press X 2 150 250
+# --- walk/fight block 2 (same, marks x-prefixed) ---
+stick L 0 30000 2000
+press X 3 150 250                               # attack x3
+mark xw01-a
+stick L 30000 0 2000
+press A                                         # jump
+stick L 0 -30000 2000
+hold B 1500                                     # build / use
+stick L -30000 0 2000
+stick R 20000 0 800                             # camera
+press X 2 150 250
+stick L 30000 0 2000
+press X 3 150 250                               # attack x3
+mark xw02-a
+stick L 0 -30000 2000
+press A                                         # jump
+stick L -30000 0 2000
+hold B 1500                                     # build / use
+stick L 0 30000 2000
+stick R 20000 0 800                             # camera
+press X 2 150 250
+stick L 0 -30000 2000
+press X 3 150 250                               # attack x3
+mark xw03-a
+stick L -30000 0 2000
+press A                                         # jump
+stick L 0 30000 2000
+hold B 1500                                     # build / use
+mark xw03-b
+stick L 30000 0 2000
+stick R 20000 0 800                             # camera
+press X 2 150 250
+stick L -30000 0 2000
+press X 3 150 250                               # attack x3
+mark xw04-a
+stick L 0 30000 2000
+press A                                         # jump
+stick L 30000 0 2000
+hold B 1500                                     # build / use
+stick L 0 -30000 2000
+stick R 20000 0 800                             # camera
+press X 2 150 250
+stick L 0 30000 2000
+press X 3 150 250                               # attack x3
+mark xw05-a
+stick L 30000 0 2000
+press A                                         # jump
+stick L 0 -30000 2000
+hold B 1500                                     # build / use
+stick L -30000 0 2000
+stick R 20000 0 800                             # camera
+press X 2 150 250
+stick L 30000 0 2000
+press X 3 150 250                               # attack x3
+mark xw06-a
+stick L 0 -30000 2000
+press A                                         # jump
+stick L -30000 0 2000
+hold B 1500                                     # build / use
+mark xw06-b
+stick L 0 30000 2000
+stick R 20000 0 800                             # camera
+press X 2 150 250
+stick L 0 -30000 2000
+press X 3 150 250                               # attack x3
+mark xw07-a
+stick L -30000 0 2000
+press A                                         # jump
+stick L 0 30000 2000
+hold B 1500                                     # build / use
+stick L 30000 0 2000
+stick R 20000 0 800                             # camera
+press X 2 150 250
+stick L -30000 0 2000
+press X 3 150 250                               # attack x3
+mark xw08-a
+stick L 0 30000 2000
+press A                                         # jump
+stick L 30000 0 2000
+hold B 1500                                     # build / use
+stick L 0 -30000 2000
+stick R 20000 0 800                             # camera
+press X 2 150 250
+stick L 0 30000 2000
+press X 3 150 250                               # attack x3
+mark xw09-a
+stick L 30000 0 2000
+press A                                         # jump
+stick L 0 -30000 2000
+hold B 1500                                     # build / use
+mark xw09-b
+stick L -30000 0 2000
+stick R 20000 0 800                             # camera
+press X 2 150 250
+stick L 30000 0 2000
+press X 3 150 250                               # attack x3
+mark xw10-a
+stick L 0 -30000 2000
+press A                                         # jump
+stick L -30000 0 2000
+hold B 1500                                     # build / use
+stick L 0 30000 2000
+stick R 20000 0 800                             # camera
+press X 2 150 250
+stick L 0 -30000 2000
+press X 3 150 250                               # attack x3
+mark xw11-a
+stick L -30000 0 2000
+press A                                         # jump
+stick L 0 30000 2000
+hold B 1500                                     # build / use
+stick L 30000 0 2000
+stick R 20000 0 800                             # camera
+press X 2 150 250
+stick L -30000 0 2000
+press X 3 150 250                               # attack x3
+mark xw12-a
+stick L 0 30000 2000
+press A                                         # jump
+stick L 30000 0 2000
+hold B 1500                                     # build / use
+mark xw12-b
+stick L 0 -30000 2000
+stick R 20000 0 800                             # camera
+press X 2 150 250
+stick L 0 30000 2000
+press X 3 150 250                               # attack x3
+mark xw13-a
+stick L 30000 0 2000
+press A                                         # jump
+stick L 0 -30000 2000
+hold B 1500                                     # build / use
+stick L -30000 0 2000
+stick R 20000 0 800                             # camera
+press X 2 150 250
+stick L 30000 0 2000
+press X 3 150 250                               # attack x3
+mark xw14-a
+stick L 0 -30000 2000
+press A                                         # jump
+stick L -30000 0 2000
+hold B 1500                                     # build / use
+stick L 0 30000 2000
+stick R 20000 0 800                             # camera
+press X 2 150 250
+stick L 0 -30000 2000
+press X 3 150 250                               # attack x3
+mark xw15-a
+stick L -30000 0 2000
+press A                                         # jump
+stick L 0 30000 2000
+hold B 1500                                     # build / use
+mark xw15-b
+stick L 30000 0 2000
+stick R 20000 0 800                             # camera
+press X 2 150 250
+stick L -30000 0 2000
+press X 3 150 250                               # attack x3
+mark xw16-a
+stick L 0 30000 2000
+press A                                         # jump
+stick L 30000 0 2000
+hold B 1500                                     # build / use
+stick L 0 -30000 2000
+stick R 20000 0 800                             # camera
+press X 2 150 250
+stick L 0 30000 2000
+press X 3 150 250                               # attack x3
+mark xw17-a
+stick L 30000 0 2000
+press A                                         # jump
+stick L 0 -30000 2000
+hold B 1500                                     # build / use
+stick L -30000 0 2000
+stick R 20000 0 800                             # camera
+press X 2 150 250
+stick L 30000 0 2000
+press X 3 150 250                               # attack x3
+mark xw18-a
+stick L 0 -30000 2000
+press A                                         # jump
+stick L -30000 0 2000
+hold B 1500                                     # build / use
+mark xw18-b
+stick L 0 30000 2000
+stick R 20000 0 800                             # camera
+press X 2 150 250
+sleep 15
+mark end
+# no stop: -Seconds ends the run (more in-level time if the route finishes early)

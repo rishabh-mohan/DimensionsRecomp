@@ -591,3 +591,61 @@ pending M12's restart check that `build/agent2/native4b-bin/MANIFEST.txt` is unc
   - S1 occlusion before nops promotion; PSO final save on close;
   - thermals 84-87 °C; perf.csv draw_calls is dead on native (use frames.csv);
   - a timed run on the pack bins (perf unknown); re-run the S5 0.3 baseline.
+
+## 12:18-13:40 (11-26): user decisions + AB6 timed A/B
+- **User decisions:**
+  - Q1: keep native6pack as a candidate until a timed run.
+  - Q2: bilinear, the faster upscaler; it looked the same as FSR1 (RT smoke 50.2 vs 46.7 fps). Switching the shipped default is a later code change.
+  - Q3: run the timed run now.
+- **AB6 kit** (M8, build/agent8/s5): RUN-AB6.cmd 5D5A1342, PINS-AB6 193E290B (19 files). M10 rated it SAFE-IF A1-A5 (AB6-kit-rating.md D28581F4).
+  - Arms: native6pack-bin 6D841C1E vs native4bp C5181520; route attract-long; present_effect bilinear on all arms.
+  - Order: cold-n6, cold-nat | 3 rotating rounds at cap60 | n6U, natU uncapped.
+  - New `seed_chain`: every scored run seeds `<exe dir>\cache\native-pso.bin` + recipes from the previous run of the same bin. The cold runs are unscored warm-ups.
+- **Window:** GO 12:43:17 → END 13:34:23, exit 0. 10/10 OK, valid_timing True. Out dir: build/agent8/s5/matrix/ab6-20261126-1243.
+  - Window log 55E16552; post_check build/agent8/s5/post-ab6/runcheck.txt.
+  - Seed chain same-bin, no cache_cold.
+  - NIT R6-N1: nat-r1 saved no PSOs at close, so nat-r2 started with 256 pipelines vs 279 for n6-r2.
+- **Post tools** (M12, build/agent12/s5/ab6): s5_gates v2 12D601C8 (the cold gate understands `seed_cache`; with `--warm` an unseeded run FLAGs), s5_confound 96CBF937, READOUT-CMD-AB6 726DC0B4. M10 rated them SAFE (AB6-posttools-rating.md C7FEB71F).
+  - Note: the unpatched D8D17C86 would VOID seeded runs, because run.json seed_xenos holds the -SeedCache path.
+- **Result** (out/ab6-readout.txt 8038FC4C; gates 52A2286E: 8/8 PASS; confound 489B0225: not detected):
+  - **cap60, n=3 vs 3:** native6pack 44.44 vs native4bp 43.86 fps, +1.3 %, CI −4.7..+3.7 % (paired +0.1 %, −4.9..+5.4), not resolved. p99 77.2 vs 75.8 ms, not resolved. 1 % low not resolved. GPU W +1.4 %.
+    - Not evidence of equivalence: the cap binds ~half the frames (at60 share 0.49-0.54).
+  - **Uncapped, n=1, fixed order n6U first:** 50.62 vs 52.02 fps (−2.7 %), p99 +9.6 %. Inside the cap60 per-run spread (~6 %).
+  - **Host:** all runs thermal-limited (share 0.20-0.36, GPU 85-86 °C). Host load balanced across arms (medians 2.57 vs 2.58 cores).
+  - M10 run review: VALID, A1-A5 complied (build/agent10/s5/AB6-run-review.md 3D51C8A8).
+  - No promotion from AB6; native6pack promotion is the user's decision.
+
+## 13:48-14:27 (11-26): native6pack promoted (user approved)
+- **Swap** (M2, build/agent2/promote6/APPLY-PROMOTE6.ps1 11426903; M10 SAFE-IF P1-P5, promote6-rating.md 3CB732B7):
+  - build/agent3/gameplay/bin-native: C5181520 -> 6D841C1E (native6pack). The old dir is kept as bin-native4bp (C5181520).
+  - LATEST-bin 76D0EFB9 -> 41ECE4DC; LATEST-pack AC7B9053 -> E4E3079E (backups in promote6/backup/20261126-140330).
+  - verify-bins 0 FAIL x4. Record PROMOTED-20261126-140330.txt D7A964CD.
+- **Runner re-pin** (M3, build/agent3/gameplay/promote6/install-promote6.ps1 6E79A795; M10 SAFE-IF RP1-RP4, promote6-repin-rating.md B976FD6A):
+  - gameplay-run.ps1 82EBF1BC -> A7EDD929: default native arm = native6pack-bin / 6D841C1E / fp e5c874ca2b87a59d.
+  - $wiringFp stays 39129c4c (the dryrun stand-in is native4bp).
+  - RUN-GAMEPLAY.cmd D1CD4BB2, RUN-EXPLORE 5E9B523C, RUN-MANUAL 9FFBEFEE.
+- **V2 dryrun** (gameplay-dryrun-20261126-140841.txt 95356F06): bin-native 0 copied, verify-bins 0 FAIL, DRY RUN ALL PASS. The FAIL lines are the known stand-ins.
+- **V3 cold smoke** (nativeonly zone, 14:10-14:25, post gameplay-20261126-141023.txt 49F07873): fp e5c874ca PASS, 0 missing draws in 37515 frames, AOT misses only A58EBA12/93B9F93B, 0 errors, clean exit, RESULT PASS. M10 review promote6-V3-review.md 838C0E9D. Cold and functional: no perf claim.
+- **Rollback:** both `install-promote6.ps1 -Rollback` and `APPLY-PROMOTE6.ps1 -Rollback -Go`.
+- **Caveat:** the `gp-native` tag means native4bp before 11-26 14:00; key analyses on MANIFEST/fp.
+## PSO prewarm fast path (2026-11-26 15:45-16:26)
+- prewarm1 build: exe FE3DA742, fp d661042fc0499120, seed CA83F45E (1132 recipes). Kit installed 15:51 (backup-20261126-155131), dryrun PASS.
+- C1 cold+seed runs\20261126-155419-gppw1s-native; C0 cold runs\20261126-161014-gppw1-native; readout build\agent12\prewarm\quick-final (png AC9788CD).
+- Same-bin C1 vs C0 (untimed, single runs, indicative): compile ms startup 11/250, t2g 36/406, gameplay 23/132; >=100ms gameplay 32/48, t2g 86/69, startup 41/56; >=50ms gameplay 181/142, t2g 597/510; gameplay fps_md 44.3/49.0; D3D12 ready 2.55/1.67 s; first frame 9/4 s; peak_ws 3154/2962 MB; cache saves 1/57 (hitch-adjacent 0/4).
+- Verdict: compile cost removed, but hitch counts/fps not consistently better and first frame +5 s. Not adopted. Needs timed n>=3 + first-frame delay investigation.
+- P10 save-lock: NODATA in all runs - wm_close hard-exits before LogExitSummary (pre-existing); see build\agent16\prewarm\p10-nodata.md 5B38D6F1. Missing native-pso-recipes.bin in seeded arm is expected.
+
+## 2026-11-27 Android memory sprint (Agent 4)
+- PC Vulkan proxy (WS + GPU ded + shr, sparse off), first story level, medians: default 4006, android-b 3487, android-opt (profile + SDK patches 01-04) 3313, D3D12 2976 MiB.
+- framerate_limit 30 holds: 33.33 ms mean, p99 34.2. MX570 in-level ~19-20 fps on Vulkan vs ~27 on D3D12.
+- GPU ded in-level ~1.15 GiB: shared 512, RT 243, tex VMA 216, driver ~147. Readback 98/159 host-visible.
+- Vulkan in-level lighting is dark (D3D12 lit). H1: readback_resolve_max_kb is honoured only by D3D12. Candidate patch build/agent18/vk-readback-max-kb.patch is untested.
+- Profile: build/agent17/android-profile.toml. Android build CP0-2 pass; CP3+ awaits approval.
+
+## 2026-11-27 afternoon: Android on N30 (Agent 4 / M18)
+- Android arm64 build CP3-CP6 pass. Headless Vulkan on Adreno 619 with 29 Android-only patches (M18 copy).
+- Real N30 MemAvailable cost: title/story ≈2.0-2.2 GB; min free 1.92 GB; KGSL peak 1.85 GiB. Fits through the front end and story intro.
+- Speed: intro 1.5 fps, menus 4-7, cutscene 7-8. GPU-bound (127 ms per cutscene frame) plus memexport per-draw queue drain. Vulkan readback_memexport_fast falls back 99.7%.
+- STUCK-LOCK CS 0x84959edc is the guest D3D device lock: the spinner waits on the ring rptr, and its timeout uses KTHREAD+0x58, which the host never advances.
+- T1/T1b refuted the readback H1 for dark Vulkan lighting. T1 saves 173 MiB in-level on PC.
+- PC with the phone's NullAudioDriver (M17 patch 06) passes the fire cutscene into the level. The N30 cutscene freeze is Android-side (audio worker spin 53%, D3D spinner 96%, or stale swap/KGSL).

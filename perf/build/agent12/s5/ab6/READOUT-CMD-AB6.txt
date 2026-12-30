@@ -1,0 +1,53 @@
+# AB6 read-out commands (M12). Run AFTER the AB6 window is DONE and the freeze is lifted. Windows PowerShell 5.1.
+# Reads build\agent8\s5\matrix\ab6-<stamp>\ only; writes build\agent12\s5\ab6\out\. Every step prints "<name> exit <code>"
+# (all should be 0) and every *.err.txt should be empty.
+# Matrix build\agent8\s5\matrix-ab6.json: cold-n6, cold-nat (unscored, skipped), n6-r1..r3, nat-r1..r3 (cap60),
+# n6U-r1, natU-r1 (cap 0). Bins: n6 = native6pack-bin, nat = native4bp-bin (ref). Warm per-bin PSO chain.
+# Tools: build\agent12\s5\ab6\s5_gates.py (= D8D17C86 + cold-gate seed fix, see s5_gates-ab6.diff), s5_readout.py
+# (unchanged C54664D7), s5_confound.py (+ --window label).
+# Patched cold gate (v2): seeded = seed_cache object (or seed_xenos non-null). Seeded without --warm -> VOID.
+#   With --warm: seeded PASS "seeded from <src>"; FLAG if seed_cache.files != 2, names != {native-pso.bin,
+#   native-pso-recipes.bin}, seed_cache not an object, or the source run's bin != this run's bin; unseeded scored -> FLAG.
+# FALLBACK if M10 rejects the patch: build\agent12\s5\s5_gates.py (D8D17C86) WITH '--warm' (required: AB6 seeded runs
+#   have seed_xenos non-null, so without --warm every seeded run is VOID). Caveat: an unseeded/cache-cold scored run
+#   then PASSes undetected -> check seed_from in step 1 by hand.
+
+# --- 0. setup ---
+$ws  = '<workspace>'
+$d   = "$ws\build\agent12\s5\ab6"
+$out = "$d\out"
+New-Item -ItemType Directory -Force -Path $out | Out-Null
+$route = "$ws\harness\routes\attract-long.txt"
+$mx = (Get-ChildItem "$ws\build\agent8\s5\matrix" -Directory -Filter 'ab6-*' | Sort-Object Name | Select-Object -Last 1).FullName
+"matrix out: $mx"     # CHECK: tonight's ab6-<stamp>; set $mx by hand if not
+$stamp = Split-Path $mx -Leaf
+function RunP($argList, $o) {
+    $p = Start-Process python -ArgumentList $argList -WorkingDirectory $ws -RedirectStandardOutput "$o.txt" -RedirectStandardError "$o.err.txt" -NoNewWindow -PassThru
+    $null = $p.Handle; try { $p.PriorityClass = 'Idle' } catch {}
+    $p.WaitForExit(); "$(Split-Path $o -Leaf) exit $($p.ExitCode)"
+}
+
+# --- 1. scored set: results.csv should have 8 scored rows (n6 3, nat 3, n6U 1, natU 1); seed_from filled on scored rows ---
+Import-Csv "$mx\results.csv" | Group-Object scored, arm | ForEach-Object { '{0,-16} {1}' -f $_.Name, $_.Count }
+Import-Csv "$mx\results.csv" | ForEach-Object { '{0,-10} {1,-6} {2,-8} seed_from={3} notes={4}' -f $_.tag, $_.scored, $_.status, (Split-Path -Leaf "$($_.seed_from)"), $_.notes }
+
+# --- 2. gates: --warm (warm-cache set: seeded = PASS, unseeded scored run = FLAG cache cold). span 120 for both caps. ---
+RunP @('-B', "$d\s5_gates.py", '--runs-root', "$mx\runs", '--span', '120', '--cap', 'auto', '--warm', '--route', $route, '--json', "$out\ab6-gates.json") "$out\ab6-gates"
+Get-Content "$out\ab6-gates.txt" -TotalCount 2           # expect "8 scored ... 2 skipped: <HHmm>-cold-n6(cold-n6), <HHmm>-cold-nat(cold-nat)"
+Select-String -Path "$out\ab6-gates.txt" -Pattern '^== |  \S+ +(VOID|FLAG) ' | ForEach-Object Line
+
+# --- 3. read-out: ref = native4bp (nat). Contrasts: native6pack-bin/60 : native4bp-bin/60 (PRIMARY n6 vs nat, cap60);
+#        native6pack-bin/none : native4bp-bin/none (n 1 vs 1: difference only, no CI); uncapped vs cap60 per bin (info) ---
+RunP @('-B', "$d\s5_readout.py", "$out\ab6-gates.json", '--ref', 'native4bp', '--json', "$out\ab6-readout.json") "$out\ab6-readout"
+RunP @('-B', "$d\s5_readout.py", "$out\ab6-gates.json", '--ref', 'native4bp', '--exclude-flagged', '--json', "$out\ab6-readout-noflag.json") "$out\ab6-readout-noflag"
+
+# --- 4. host load per run + confound check + post-hoc low-load contrasts (non-gating). Arms = tags without -r<k>. ---
+RunP @('-B', "$d\s5_confound.py", "$out\ab6-gates.json", '--window', $stamp, '--vs', 'n6:nat', '--vs', 'n6U:natU', '--json', "$out\ab6-confound.json") "$out\ab6-confound"
+Select-String -Path "$out\ab6-confound.txt" -Pattern '^== confound check|note:' | ForEach-Object Line
+
+# --- 5. checks + hashes ---
+Get-ChildItem "$out\*.err.txt" | Where-Object Length -gt 0 | ForEach-Object { "NON-EMPTY: $($_.Name)" }
+Get-ChildItem $out -File | Where-Object { $_.Name -notlike '*.err.txt' } | ForEach-Object { '{0} {1}' -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash, $_.Name }
+
+# Known: an uncapped anchor > 90 s after the last press FLAGs the 3d gate (natU-r1 in 1804: 92.1 s); FLAG only.
+# Per-run nongame_load: ab6-confound.txt "== per run" (also host gate nongame_mean in ab6-gates.json).

@@ -1,0 +1,16 @@
+diff --git a/rexlego/src/updates.cpp b/rexlego/src/updates.cpp
+index f397c09..a67caf0 100644
+--- a/rexlego/src/updates.cpp
++++ b/rexlego/src/updates.cpp
+@@ -195,7 +195,11 @@ void RelocateMovedInstall(rex::PathConfig& paths) {
+     if (value.size() < old_root.size()) {
+       return false;
+     }
++#ifdef _WIN32
+     if (_wcsnicmp(value.c_str(), old_root.c_str(), old_root.size()) != 0) {
++#else
++    if (wcsncasecmp(value.c_str(), old_root.c_str(), old_root.size()) != 0) {
++#endif
+       return false;
+     }
+     return value.size() == old_root.size() || value[old_root.size()] == L'\\' ||

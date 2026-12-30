@@ -1,0 +1,126 @@
+diff --git a/build/agent8/s5/run-matrix.ps1 b/build/agent8/s5/ab6-run-matrix.ps1
+index 9327208..6a6c5c5 100644
+--- a/build/agent8/s5/run-matrix.ps1
++++ b/build/agent8/s5/ab6-run-matrix.ps1
+@@ -34,6 +34,14 @@
+ # the run's frames.json predates them), frames_lt_light and light_share at full precision; new columns are appended
+ # after the old ones.
+ # Exit: 0 all runs OK, 1 some run not OK, 2 matrix/preflight error or cancelled.
++# AB6 (M8, 2026-11-26; copy of run-matrix.ps1 8D647918, the rated S5 runner, with these changes only):
++#   arm 'measure_s' (number): per-arm window, overrides the top level (Get-Val already read it; now allowed).
++#   arm 'last' (bool): the arm is left out of the regular rounds and runs in extra rounds after them (same
++#       rotation; round = regular rounds + k, rep/tag = <id>-r<k> with k counted within the 'last' rounds). Cold
++#       runs come from round 1 of the regular arms only.
++#   arm 'seed_chain' (bool, not with seed_cache): a warm PSO cache per bin. Every non-cold run of the arm seeds
++#       (run-timing.ps1 -SeedCache) from the latest OK/PROFILE run, of any kind (cold, warm-up, scored), of an arm
++#       with the same bin dir; none yet -> runs unseeded, note 'cache_cold'. Caches never cross bins.
+ param(
+     [string]$Matrix = '',
+     [string[]]$Only = @(),
+@@ -59,7 +67,7 @@ $TopKeys = @('title', 'reference', 'warmup_s', 'warmup_from', 'measure_s', 'repe
+              'warmup_runs', 'quick', 'notes', 'arms',
+              'input_script', 'gpu_log', 'cooldown_temp_c', 'cooldown_timeout_s', 'cooldown_est_s', 'start3d_draws', 'reach3d_draws', 'span3d_s')
+ $ArmKeys = @('id', 'group', 'ref', 'repeats', 'frames', 'bin', 'cvars', 'env', 'toml', 'seed_cache', 'seed_recipes_only', 'triggers',
+-             'menu', 'menu_s', 'driver', 'profile', 'profile_s', 'note', 'input_script', 'cap')
++             'menu', 'menu_s', 'driver', 'profile', 'profile_s', 'note', 'input_script', 'cap', 'measure_s', 'last', 'seed_chain')
+ $QuickKeys = @('warmup_s', 'measure_s', 'repeats', 'settle_s', 'cooldown_s', 'boot_timeout_s', 'close_timeout_s', 'menu_s', 'profile_s',
+                'min_window_after_ff_s', 'cold_warmup_s', 'cold_measure_s', 'warmup_runs')
+ $NumKeys = @('warmup_s', 'measure_s', 'repeats', 'settle_s', 'cooldown_s', 'boot_timeout_s', 'close_timeout_s', 'menu_s', 'profile_s',
+@@ -159,8 +167,10 @@ function Read-Matrix([string]$Path) {
+         $ids[$id] = $a; $list.Add($a)
+         if (-not (Get-P $a 'bin')) { $E.Add("arm '$id': no bin") }
+         $fr = [string](Get-P $a 'frames' 'perf'); if (@('perf', 'native') -notcontains $fr) { $E.Add("arm '$id': frames must be perf or native, not '$fr'") }
+-        foreach ($k in @('ref', 'profile', 'seed_recipes_only')) { $v = Get-P $a $k; if ($null -ne $v -and $v -isnot [bool]) { $E.Add("arm '$id': $k must be true or false") } }
+-        foreach ($k in @('repeats', 'menu_s', 'profile_s')) { $v = Get-P $a $k; if ($null -ne $v -and -not (Test-Num $v)) { $E.Add("arm '$id': $k must be a number") } }
++        foreach ($k in @('ref', 'profile', 'seed_recipes_only', 'last', 'seed_chain')) { $v = Get-P $a $k; if ($null -ne $v -and $v -isnot [bool]) { $E.Add("arm '$id': $k must be true or false") } }
++        foreach ($k in @('repeats', 'menu_s', 'profile_s', 'measure_s')) { $v = Get-P $a $k; if ($null -ne $v -and -not (Test-Num $v)) { $E.Add("arm '$id': $k must be a number") } }
++        $msA = Get-P $a 'measure_s'; if ((Test-Num $msA) -and $msA -le 0) { $E.Add("arm '$id': measure_s must be > 0") }
++        if ([bool](Get-P $a 'seed_chain' $false) -and [string](Get-P $a 'seed_cache' '')) { $E.Add("arm '$id': seed_chain and seed_cache together") }
+         foreach ($k in @('cvars', 'triggers')) { foreach ($x in @(Get-P $a $k @())) { if ("$x" -match ';') { $E.Add("arm '$id': $k item '$x' contains ';' (not supported)") } } }
+         foreach ($k in @('env', 'toml')) {
+             $o = Get-P $a $k
+@@ -299,7 +309,11 @@ function Build-Plan($R, [string[]]$OnlyIds, [bool]$AssumeBins = $false) {
+         }
+     }
+     foreach ($ai in $P.arms.Values) { if ($ai.skip) { $P.skips.Add("$($ai.id): $($ai.skip)") } }
+-    $runnable = @($P.arms.Values | Where-Object { -not $_.skip } | ForEach-Object { $_.id })
++    $runnableAll = @($P.arms.Values | Where-Object { -not $_.skip } | ForEach-Object { $_.id })
++    # AB6: 'last' arms run in extra rounds after the regular ones.
++    $runnable = @($runnableAll | Where-Object { -not [bool](Get-P $P.arms[$_].arm 'last' $false) })
++    $runnableLast = @($runnableAll | Where-Object { [bool](Get-P $P.arms[$_].arm 'last' $false) })
++    $P.last_rounds = 0
+     $maxRep = 0; foreach ($id in $runnable) { if ($P.arms[$id].repeats -gt $maxRep) { $maxRep = $P.arms[$id].repeats } }
+     $n = $runnable.Count
+     for ($k = 1; $k -le $maxRep; $k++) {
+@@ -314,6 +328,18 @@ function Build-Plan($R, [string[]]$OnlyIds, [bool]$AssumeBins = $false) {
+         $ids = Order-Round $ids $P ($P.order -eq 'fixed') $k
+         $P.rounds.Add($ids)
+     }
++    $nRegular = $P.rounds.Count
++    $maxRepL = 0; foreach ($id in $runnableLast) { if ($P.arms[$id].repeats -gt $maxRepL) { $maxRepL = $P.arms[$id].repeats } }
++    for ($k = 1; $k -le $maxRepL; $k++) {
++        $ids = @($runnableLast | Where-Object { $P.arms[$_].repeats -ge $k })
++        $m = $ids.Count
++        if ($P.order -ne 'fixed' -and $m -gt 1) {
++            $sh = ($k - 1) % $m
++            if ($sh -gt 0) { $ids = @($ids[$sh..($m - 1)]) + @($ids[0..($sh - 1)]) }
++        }
++        $ids = Order-Round $ids $P ($P.order -eq 'fixed') ($nRegular + $k)
++        $P.rounds.Add($ids); $P.last_rounds++
++    }
+     $seq = 0
+     if ([bool](Get-P $mx 'cold_run' $false) -and -not $NoCold -and $P.rounds.Count) {
+         $seen = @{}
+@@ -341,10 +367,11 @@ function Build-Plan($R, [string[]]$OnlyIds, [bool]$AssumeBins = $false) {
+         }
+     }
+     for ($k = 1; $k -le $P.rounds.Count; $k++) {
++        $repK = if ($k -gt $nRegular) { $k - $nRegular } else { $k }
+         foreach ($id in $P.rounds[$k - 1]) {
+             $seq++
+             $e = Get-RunEstimate $mx $P.arms[$id].arm $false
+-            $P.runs.Add(@{ seq = $seq; round = $k; id = $id; rep = $k; cold = $false; warm = $false; est_s = $e; tag = "$id-r$k" }); $P.est_s += $e
++            $P.runs.Add(@{ seq = $seq; round = $k; id = $id; rep = $repK; cold = $false; warm = $false; est_s = $e; tag = "$id-r$repK" }); $P.est_s += $e
+         }
+     }
+     return $P
+@@ -374,6 +401,8 @@ function Get-PlanLines($R, $P) {
+         $ev = Get-P $a 'env'; if ($null -ne $ev -and @($ev.PSObject.Properties).Count) { $bits += "env $((@($ev.PSObject.Properties) | ForEach-Object { "$($_.Name)=$($_.Value)" }) -join ' ')" }
+         $tv = Get-P $a 'toml'; if ($null -ne $tv -and @($tv.PSObject.Properties).Count) { $bits += "toml $((@($tv.PSObject.Properties) | ForEach-Object { "$($_.Name)=$($_.Value)" }) -join '; ')" }
+         if ($ai.seed_arm -or $ai.seed_path) { $bits += "seed from $(if ($ai.seed_arm) { "arm $($ai.seed_arm)" } else { $ai.seed_path })$(if ([bool](Get-P $a 'seed_recipes_only' $false)) { ' (recipes only)' })" }
++        if ([bool](Get-P $a 'seed_chain' $false)) { $bits += 'seed chain (latest completed run of the same bin)' }
++        if ([bool](Get-P $a 'last' $false)) { $bits += 'LAST (after the regular rounds)' }
+         $tr = @(Get-P $a 'triggers' @()); if ($tr.Count) { $bits += "triggers $($tr -join ' ')" }
+         $mn = [string](Get-P $a 'menu' ''); if ($mn) { $bits += "MENU '$mn' ($(N (Get-Val $mx $a 'menu_s') 0) s)" }
+         if ($ai.driver) { $bits += "driver $($ai.driver) $($ai.driver_args -join ' ')" }
+@@ -726,7 +755,7 @@ try {
+                            kind = $(if ($run.cold) { 'cold' } elseif ($run.warm) { 'warm' } else { 'scored' }); over8 = ''; over10 = ''; over16_7 = ''; frames_lt_light = '' }
+         foreach ($k in $S3dKeys) { $row[$k] = '' }
+         $splat = Get-RunSplat $ai $run
+-        $skipWhy = $null
++        $skipWhy = $null; $chainNote = ''
+         if (-not $run.cold) {
+             if ($ai.seed_arm -and $run.warm) {
+                 # A warm-up run never waits for a seed source arm (none has run yet); it runs unseeded.
+@@ -735,6 +764,13 @@ try {
+                 if ($src.Count) { $splat.SeedCache = $src[0].run_dir; $row.seed_from = $src[0].run_dir }
+                 else { $skipWhy = "seed source arm $($ai.seed_arm) has no completed run in this matrix" }
+             } elseif ($ai.seed_path) { $splat.SeedCache = $ai.seed_path; $row.seed_from = $ai.seed_path }
++            elseif ([bool](Get-P $ai.arm 'seed_chain' $false)) {
++                # AB6: per-bin warm PSO cache chain (any earlier completed run of an arm on the same bin dir).
++                $binL = $ai.bin_abs.ToLowerInvariant()
++                $src = @($rows | Where-Object { $P.arms.Contains([string]$_.arm) -and $P.arms[[string]$_.arm].bin_abs.ToLowerInvariant() -eq $binL -and @('OK', 'PROFILE') -contains $_.status -and $_.run_dir -and (Test-Path -LiteralPath (Join-Path $_.run_dir 'cache\native-pso.bin') -PathType Leaf) -and (Test-Path -LiteralPath (Join-Path $_.run_dir 'cache\native-pso-recipes.bin') -PathType Leaf) } | Select-Object -Last 1)
++                if ($src.Count) { $splat.SeedCache = $src[0].run_dir; $row.seed_from = $src[0].run_dir; Write-Host "    seed chain: PSO cache from $(Split-Path -Leaf $src[0].run_dir)" }
++                else { $chainNote = 'cache_cold: no earlier completed run of this bin with a PSO cache'; Write-Host '    seed chain: no earlier completed run of this bin -> unseeded (cache_cold)' -ForegroundColor Yellow }
++            }
+         }
+         if (-not $skipWhy -and -not $AllowRunningGame) {
+             $w = 0
+@@ -808,6 +844,7 @@ try {
+             $tail = @(); if (Test-Path -LiteralPath $log) { $tail = @(Get-Content -LiteralPath $log | Where-Object { $_ -match '!!!|not start' } | Select-Object -Last 2) }
+             $row.status = 'NOT STARTED'; $row.notes = (@($tail) + @($(if ($err) { $err })) | Where-Object { $_ }) -join ' | '
+         }
++        if ($chainNote) { $row.notes = (@($chainNote, $row.notes) | Where-Object { $_ }) -join ' | ' }
+         if ($rd) { Add-Score3d $row $rd $ai.arm }
+         $rows.Add($row); Save-Results
+         $color = if ($row.status -eq 'OK') { 'Green' } else { 'Red' }

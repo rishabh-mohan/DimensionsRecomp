@@ -1,0 +1,18 @@
+11-sdk-headless-entrypoint	rexglue-sdk/cmake/rexglue_helpers.cmake;rexglue-sdk/src/ui/headless_main.cpp;rexglue-sdk/src/ui/rex_app.cpp;rexglue-sdk/include/rex/ui/windowed_app.h
+12-sdk-libcxx-float-from-chars-clock-cast	rexglue-sdk/include/rex/string/numeric.h;rexglue-sdk/include/rex/chrono/chrono.h
+13-sdk-threading-no-robust-mutex-on-bionic	rexglue-sdk/src/core/threading_posix.cpp
+15-sdk-libcxx-experimental-jthread	rexglue-sdk/CMakeLists.txt
+16-sdk-atomic-ref-shim	rexglue-sdk/include/rex/atomic_ref.h;rexglue-sdk/src/system/xmemory.cpp;rexglue-sdk/src/system/xobject.cpp
+17-game-libcxx-compat	rexlego/src/compat_from_chars.h;rexlego/src/settings_config.cpp;rexlego/src/settings_registry.cpp;rexlego/src/settings_frontend.cpp;rexlego/src/native_atomics.cpp
+19-sdk-dbg-break-log-no-trap-without-debugger	rexglue-sdk/src/core/dbg_posix.cpp
+20-sdk-nop-audio-null-driver	rexglue-sdk/src/audio/nop/nop_audio_system.cpp
+21-sdk-headless-gpu-no-presenter	rexglue-sdk/src/ui/rex_app.cpp;rexglue-sdk/src/system/runtime.cpp;rexglue-sdk/src/graphics/vulkan/command_processor.cpp
+22-sdk-opt01-index-pool-size	rexglue-sdk/include/rex/graphics/primitive_processor.h
+23-sdk-opt02-vma-block-size-cvar	rexglue-sdk/src/ui/vulkan/vulkan_mem_alloc.cpp
+24-sdk-opt03-upload-pool-trim	rexglue-sdk/src/ui/graphics_upload_buffer_pool.cpp
+25-sdk-opt04-readback-align-evict	rexglue-sdk/include/rex/graphics/vulkan/command_processor.h;rexglue-sdk/src/graphics/vulkan/command_processor.cpp
+
+26-sdk-headless-vpad-toypad	rexglue-sdk/src/input/nop/nop_input_driver.cpp;rexglue-sdk/src/ui/rex_app.cpp
+27-sdk-headless-shot-dump	rexglue-sdk/src/graphics/vulkan/texture_cache.cpp;rexglue-sdk/src/graphics/vulkan/command_processor.cpp
+28-sdk-kthread-kernel-time-tick	rexglue-sdk/src/system/xthread.cpp
+29-sdk-vk-gpu-timing	rexglue-sdk/include/rex/graphics/vulkan/command_processor.h;rexglue-sdk/src/graphics/vulkan/command_processor.cpp

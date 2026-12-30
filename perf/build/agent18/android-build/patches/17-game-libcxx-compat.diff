@@ -1,0 +1,132 @@
+diff --git a/rexlego/src/compat_from_chars.h b/rexlego/src/compat_from_chars.h
+new file mode 100644
+index 0000000..4a16375
+--- /dev/null
++++ b/rexlego/src/compat_from_chars.h
+@@ -0,0 +1,24 @@
++// Floating-point std::from_chars is missing from the Android NDK's libc++ (r27),
++// where a double& argument silently binds to the deleted bool overload.
++// lego_from_chars forwards floating-point parses to the SDK's C-locale
++// fallback there and is plain std::from_chars everywhere else.
++#pragma once
++
++#include <charconv>
++#include <type_traits>
++
++#if defined(__ANDROID__)
++#include <rex/string/numeric.h>
++#endif
++
++template <typename T>
++inline std::from_chars_result lego_from_chars(const char* first, const char* last, T& value) {
++#if defined(__ANDROID__)
++  if constexpr (std::is_floating_point_v<T>) {
++    return rex::string::detail::portable_float_from_chars(first, last, value);
++  } else
++#endif
++  {
++    return std::from_chars(first, last, value);
++  }
++}
+diff --git a/rexlego/src/settings_config.cpp b/rexlego/src/settings_config.cpp
+index 2e23922..d3eb76f 100644
+--- a/rexlego/src/settings_config.cpp
++++ b/rexlego/src/settings_config.cpp
+@@ -3,6 +3,7 @@
+ #include <algorithm>
+ #include <atomic>
+ #include <charconv>
++#include "compat_from_chars.h"
+ #include <cmath>
+ #include <cstdint>
+ #include <cstdio>
+@@ -66,7 +67,7 @@ void Insert(toml::table& table, const ConfigChange& change) {
+     }
+     case ConfigType::kFloat: {
+       double number{};
+-      auto result = std::from_chars(value.data(), value.data() + value.size(), number);
++      auto result = lego_from_chars(value.data(), value.data() + value.size(), number);
+       if (result.ec != std::errc{} || result.ptr != value.data() + value.size() || !std::isfinite(number))
+         throw std::runtime_error("Invalid floating point value: " + change.key);
+       table.insert_or_assign(change.key, number);
+diff --git a/rexlego/src/settings_registry.cpp b/rexlego/src/settings_registry.cpp
+index 846a203..87ad774 100644
+--- a/rexlego/src/settings_registry.cpp
++++ b/rexlego/src/settings_registry.cpp
+@@ -3,6 +3,7 @@
+ 
+ #include <algorithm>
+ #include <charconv>
++#include "compat_from_chars.h"
+ #include <cmath>
+ #include <cstdlib>
+ #include <stdexcept>
+@@ -69,7 +70,7 @@ NormalizedValue Canonical(const SettingSpec& spec, std::string_view value, bool
+     }
+     case ConfigType::kFloat: {
+       double number{};
+-      auto result = std::from_chars(value.data(), value.data() + value.size(), number);
++      auto result = lego_from_chars(value.data(), value.data() + value.size(), number);
+       if (result.ec != std::errc{} || result.ptr != value.data() + value.size() || !std::isfinite(number)) return invalid();
+       if (validate && (number < spec.minimum || number > spec.maximum)) return invalid();
+       // SDK double getters use six decimals. Use the same precision for
+diff --git a/rexlego/src/settings_frontend.cpp b/rexlego/src/settings_frontend.cpp
+index 2962907..c0f5ff6 100644
+--- a/rexlego/src/settings_frontend.cpp
++++ b/rexlego/src/settings_frontend.cpp
+@@ -3,6 +3,7 @@
+ #include <algorithm>
+ #include <array>
+ #include <charconv>
++#include "compat_from_chars.h"
+ #include <cmath>
+ #include <stdexcept>
+ 
+@@ -208,7 +209,7 @@ NormalizedValue AdjustSettingValue(std::string_view key, std::string_view value,
+     if (p.ec != std::errc{} || p.ptr != value.data() + value.size())
+       return {false, {}, "Invalid current setting value"};
+   }
+-  auto parsed = std::from_chars(value.data(), value.data() + value.size(), number);
++  auto parsed = lego_from_chars(value.data(), value.data() + value.size(), number);
+   if (parsed.ec != std::errc{} || parsed.ptr != value.data() + value.size() || !std::isfinite(number))
+     return {false, {}, "Invalid current setting value"};
+   if (key == "native_resolution_scale") {
+diff --git a/rexlego/src/native_atomics.cpp b/rexlego/src/native_atomics.cpp
+index 9fc9ba8..1d48544 100644
+--- a/rexlego/src/native_atomics.cpp
++++ b/rexlego/src/native_atomics.cpp
+@@ -2,6 +2,7 @@
+ #include <rex/hook.h>
+ 
+ #include <atomic>
++#include <rex/atomic_ref.h>
+ #include <cstdlib>
+ #include <cstring>
+ 
+@@ -34,7 +35,7 @@ void SetCr0(PPCContext& ctx) {
+ 
+ void Add(PPCContext& ctx, u8* base, u32 delta) {
+   auto* p = reinterpret_cast<u32*>(REX_RAW_ADDR(ctx.r3.u32));
+-  std::atomic_ref<u32> word(*p);
++  rex::atomic_ref<u32> word(*p);
+   u32 raw = word.load(std::memory_order_relaxed);
+   for (;;) {
+     const u32 next = __builtin_bswap32(__builtin_bswap32(raw) + delta);
+@@ -46,7 +47,7 @@ void Add(PPCContext& ctx, u8* base, u32 delta) {
+     }
+   }
+ }
+-static_assert(std::atomic_ref<u32>::is_always_lock_free);
++static_assert(rex::atomic_ref<u32>::is_always_lock_free);
+ }
+ 
+ REX_HOOK_RAW(sub_82A2A160) {
+@@ -62,7 +63,7 @@ REX_HOOK_RAW(sub_82A2A138) {
+ REX_HOOK_RAW(sub_82A2A0E8) {
+   if (!Enabled()) { __imp__sub_82A2A0E8(ctx, base); return; }
+   auto* p = reinterpret_cast<u32*>(REX_RAW_ADDR(ctx.r3.u32));
+-  std::atomic_ref<u32> word(*p);
++  rex::atomic_ref<u32> word(*p);
+   u32 raw = __builtin_bswap32(ctx.r4.u32);
+   const bool exchanged = word.compare_exchange_strong(
+       raw, __builtin_bswap32(ctx.r5.u32), std::memory_order_seq_cst);

@@ -1,0 +1,33 @@
+diff --git a/rexlego-installer/package_native.py b/rexlego-installer/package_native.py
+index 4bd7692..e5dcaf9 100644
+--- a/rexlego-installer/package_native.py
++++ b/rexlego-installer/package_native.py
+@@ -20,9 +20,18 @@ def main():
+                         help="Rebuilt legodimensions.exe with native direct startup")
+     parser.add_argument("--crash-monitor", type=Path, required=True,
+                         help="CrashCapture.exe built with observe mode")
++    parser.add_argument("--pso-seed", type=Path,
++                        help="Optional native-pso-seed.bin (tools/gpu-aot/pso_seed_merge.py) "
++                             "installed beside the exe; first boots compile it in the background")
+     args = parser.parse_args()
+     if not args.game_exe.is_file() or "native-environment.ini".encode("utf-16le") not in args.game_exe.read_bytes():
+         parser.error("--game-exe must be a Direct Startup build")
++    seed_fingerprint = None
++    if args.pso_seed:
++        header = args.pso_seed.read_bytes()[:25] if args.pso_seed.is_file() else b""
++        if len(header) < 25 or struct.unpack_from("<Q", header)[0] != 0x015350474F47454C:
++            parser.error("--pso-seed must be a native pipeline recipe file")
++        seed_fingerprint = header[8:25].split(b"\0")[0].decode("ascii", "replace")
+     installer = Path(__file__).resolve().parent
+     workspace = installer.parent
+     output = workspace / "dist/NativeGPU-OriginalWizard"
+@@ -55,6 +64,9 @@ def main():
+         parser.error("--game-exe must be beside its generated native-gpu-build.txt")
+     files["game/native-gpu-build.txt"] = build_marker
+     files["game/tools/CrashCapture.exe"] = args.crash_monitor
++    if args.pso_seed:
++        files["game/native-pso-seed.bin"] = args.pso_seed
++        print(f"PSO seed {args.pso_seed} fp {seed_fingerprint} SHA256 {sha(args.pso_seed)}")
+     environment = json.loads((dev / "native-environment.json").read_text(encoding="utf-8-sig"))
+     renderer_settings = "[renderer]\n" + "".join(f"{name}={value}\n" for name, value in environment.items())
+     manifest = json.loads((staging / "manifest.json").read_text(encoding="utf-8-sig"))

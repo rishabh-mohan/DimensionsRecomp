@@ -1,0 +1,30 @@
+15:07:31 prompt sidecar: tag simB, runs <workspace>\build\agent3\prewarm\selftest\simruns, boot none, trigger log 'Toypad: pad 3 mode 1 lit FF FF FF' mark '', 2 prompt trigger(s)
+tags ok: batman id=1 pad=2 index=0, gandalf id=2 pad=1 index=1, wyldstyle id=3 pad=3 index=2
+on: /pad 2 mode 3 lit 00 00 (05|16)/ => batman pad 2
+on: /pad 1 mode 3 lit (F4 00 16|3D 00 05)/ => gandalf pad 1
+zone off; led shots off
+15:07:32.748 run-dir <workspace>\build\agent3\prewarm\selftest\simruns\20261125-210000-simB
+15:07:32.749 ctl-dir <workspace>\build\agent3\prewarm\selftest\simruns\20261125-210000-simB\toypad-ctl
+15:07:32.749 listener port 55656
+15:07:32.749 toypad Toypad listener active on 127.0.0.1:55656
+15:07:32.749 toypad Toypad: pad 3 mode 1 lit FF FF FF (on 0 off 0 count 1 speed 16)
+15:07:34.008 toypad Toypad: pad 2 mode 3 lit 00 00 16 (on 0 off 0 count 1 speed 16)
+15:07:34.009 prompt batman fire 1/2: /pad 2 mode 3 lit 00 00 (05|16)/ -> pad 2 in 0.2 s
+15:07:34.261 toypad Toypad: pad 2 mode 3 lit 00 00 05 (on 0 off 0 count 1 speed 16)
+15:07:34.266 load LOAD batman id=1 pad=2 index=0 path_len=0 -> hangup-ok (0.00 s) [prompt]
+15:07:34.266 prompt-done ok place batman 2: LOAD batman id=1 pad=2 index=0 path_len=0 -> hangup-ok (0.00 s)
+15:07:34.518 toypad Toypad: pad 2 mode 3 lit 00 00 16 (on 0 off 0 count 1 speed 16)
+15:07:34.769 toypad Toypad: pad 2 mode 3 lit 00 00 05 (on 0 off 0 count 1 speed 16)
+15:07:35.022 toypad Toypad: pad 3 mode 3 lit F4 00 16 (on 0 off 0 count 1 speed 16)
+15:07:35.278 toypad Toypad: pad 3 mode 3 lit 3D 00 05 (on 0 off 0 count 1 speed 16)
+15:07:35.530 toypad Toypad: pad 3 mode 3 lit F4 00 16 (on 0 off 0 count 1 speed 16)
+15:07:35.782 toypad Toypad: pad 3 mode 3 lit 3D 00 05 (on 0 off 0 count 1 speed 16)
+15:07:36.039 toypad Toypad: pad 1 mode 3 lit F4 00 16 (on 0 off 0 count 1 speed 16)
+15:07:36.039 prompt gandalf fire 1/2: /pad 1 mode 3 lit (F4 00 16|3D 00 05)/ -> pad 1 in 0.2 s
+15:07:36.290 toypad Toypad: pad 1 mode 3 lit 3D 00 05 (on 0 off 0 count 1 speed 16)
+15:07:36.318 load LOAD gandalf id=2 pad=1 index=1 path_len=0 -> hangup-ok (0.03 s) [prompt]
+15:07:36.318 prompt-done ok place gandalf 1: LOAD gandalf id=2 pad=1 index=1 path_len=0 -> hangup-ok (0.03 s)
+15:07:36.569 toypad Toypad: pad 1 mode 3 lit F4 00 16 (on 0 off 0 count 1 speed 16)
+15:07:36.821 toypad Toypad: pad 1 mode 3 lit 3D 00 05 (on 0 off 0 count 1 speed 16)
+15:07:37.575 end run-game finished (summary.json)
+15:07:37.576 result listener=True boot=none trigger=False placed=True load-confirms=0 then=off remove-confirms=0 prompts=batman:1/1 gandalf:1/1 ctl=0 done/0 err route=0 ok/0 err zone=off zone-skips=0 alerts=0 shots=0 slots: batman pad=2 index=0, gandalf pad=1 index=1

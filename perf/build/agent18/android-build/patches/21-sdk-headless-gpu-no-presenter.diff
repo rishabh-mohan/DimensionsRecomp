@@ -1,0 +1,78 @@
+diff --git a/rexglue-sdk/src/ui/rex_app.cpp b/rexglue-sdk/src/ui/rex_app.cpp
+index 9ad49c2..19b697f 100644
+--- a/rexglue-sdk/src/ui/rex_app.cpp
++++ b/rexglue-sdk/src/ui/rex_app.cpp
+@@ -453,6 +453,21 @@ bool ReXApp::SetupPresentation() {
+ 
+   OnPreSetup(config_);
+ 
++#ifdef __ANDROID__
++  // Android headless: run guest GPU emulation without a presenter. The runtime
++  // then builds a no-presentation provider (Vulkan without VK_KHR_surface) in
++  // SetupGuestGpu, and guest swaps are dropped.
++  if (!config_.graphics && !config_.gpu_plugin.empty()) {
++    config_.graphics = rex::system::LoadGpuPlugin(config_.gpu_plugin, REXCVAR_GET(gpu_backend));
++    if (!config_.graphics) {
++      REXLOG_ERROR("Headless: failed to load GPU plugin '{}'. See log for details.",
++                   config_.gpu_plugin);
++      return false;
++    }
++    REXLOG_INFO("Headless: GPU plugin '{}' loaded (backend '{}'), no presenter",
++                config_.gpu_plugin, REXCVAR_GET(gpu_backend));
++  }
++#else
+   // Presentation needs a window; GPU emulation is not wired up headless yet.
+   if (config_.graphics || !config_.gpu_plugin.empty()) {
+     REXLOG_WARN("Headless: ignoring GPU plugin '{}'; running without GPU emulation",
+@@ -460,6 +475,7 @@ bool ReXApp::SetupPresentation() {
+     config_.graphics.reset();
+     config_.gpu_plugin.clear();
+   }
++#endif
+   // Guest XAM dialogs need an ImGui drawer to ever close; with none they would
+   // hang the calling guest thread. The kernel's `headless` cvar auto-answers.
+   if (!rex::cvar::Query<bool>("headless") && !rex::cvar::SetFlagByName("headless", "true")) {
+diff --git a/rexglue-sdk/src/system/runtime.cpp b/rexglue-sdk/src/system/runtime.cpp
+index 8626a32..8b09be9 100644
+--- a/rexglue-sdk/src/system/runtime.cpp
++++ b/rexglue-sdk/src/system/runtime.cpp
+@@ -239,6 +239,13 @@ X_STATUS Runtime::Setup(RuntimeConfig config) {
+   if (config.graphics) {
+     graphics_system_ = std::move(config.graphics);
+     bool with_presentation = (app_context_ != nullptr);
++#ifdef __ANDROID__
++    // Headless host (rex_app sets the `headless` cvar): no window, so no presenter;
++    // SetupGuestGpu builds a no-presentation provider instead.
++    if (rex::cvar::Query<bool>("headless")) {
++      with_presentation = false;
++    }
++#endif
+     X_STATUS gpu_status = graphics_system_->Setup(function_dispatcher_.get(), kernel_state_.get(),
+                                                   app_context_, with_presentation);
+     if (XFAILED(gpu_status)) {
+diff --git a/rexglue-sdk/src/graphics/vulkan/command_processor.cpp b/rexglue-sdk/src/graphics/vulkan/command_processor.cpp
+index 3790b19..145f493 100644
+--- a/rexglue-sdk/src/graphics/vulkan/command_processor.cpp
++++ b/rexglue-sdk/src/graphics/vulkan/command_processor.cpp
+@@ -2279,7 +2279,21 @@ void VulkanCommandProcessor::IssueSwap(uint32_t frontbuffer_ptr, uint32_t frontb
+     return;
+   ui::Presenter* presenter = graphics_system_->presenter();
+   if (!presenter) {
++#ifdef __ANDROID__
++    // Headless (no presenter): still close the frame so per-frame fences,
++    // cache trimming and pool reclaim run; log the swap count sparsely.
++    static uint64_t headless_swap_count = 0;
++    ++headless_swap_count;
++    if (headless_swap_count == 1 || headless_swap_count % 300 == 0) {
++      REXGPU_INFO("Headless swap #{} ({}x{}), no presenter", headless_swap_count,
++                  frontbuffer_width, frontbuffer_height);
++    }
++    if (BeginSubmission(true)) {
++      EndSubmission(true);
++    }
++#else
+     REXGPU_ERROR("XELOG_GPU PRESENT: NO PRESENTER");
++#endif
+     return;
+   }
+ 

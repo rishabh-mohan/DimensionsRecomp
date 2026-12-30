@@ -1,0 +1,46 @@
+diff --git a/rexlego/src/legodimensions_app.h b/rexlego/src/legodimensions_app.h
+index 19fecb2..fd1a3ea 100644
+--- a/rexlego/src/legodimensions_app.h
++++ b/rexlego/src/legodimensions_app.h
+@@ -42,6 +42,7 @@
+ #include "gpu_native/fsr3_settings.h"
+ #include "gpu_native/settings_runtime.h"
+ #include "gpu_native/device.h"
++#include "gpu_native/pipeline_library.h"
+ #include "gpu_native/native_overlay.h"
+ #include "gpu_native/crash_reporter.h"
+ #include <rex/ui/immediate_drawer.h>
+@@ -182,10 +183,18 @@ class LegodimensionsApp : public rex::ReXApp {
+     // Arm the backstop before any cleanup that may encounter a busy subsystem.
+     StartShutdownWatchdog();
+ #ifdef LEGODIMENSIONS_NATIVE_GPU
++    const auto close_start = std::chrono::steady_clock::now();
+     StopNativeSettings(true);
+     legodimensions::gpu_native::DetachNativeOverlays();
+ #endif
+     legodimensions::toypad_app::StopIfStarted();
++#ifdef LEGODIMENSIONS_NATIVE_GPU
++    // The exit that follows skips StopPipelineLibrary. Save new pipelines
++    // last, with what is left of 200 ms (at most 150), inside the backstop.
++    const long long left = 200 - std::chrono::duration_cast<std::chrono::milliseconds>(
++                                     std::chrono::steady_clock::now() - close_start).count();
++    legodimensions::gpu_native::FlushPipelineLibrary(left <= 0 ? 0u : left > 150 ? 150u : unsigned(left));
++#endif
+     return true;
+   }
+ 
+@@ -277,7 +286,13 @@ class LegodimensionsApp : public rex::ReXApp {
+     // the same unlocked state from the UI thread.
+     host.set_paused = [](bool paused) { rex::input::InputSystem::SetGuestInputBlocked(paused); };
+     host.pad_buttons = []() -> uint16_t { return rex::input::InputSystem::HeldButtons(); };
+-    host.native_quit = [] { legodimensions::ExitNativeGameNow(); };
++    host.native_quit = [] {
++#ifdef LEGODIMENSIONS_NATIVE_GPU
++      // ExitNativeGameNow ends the process at once; keep new pipelines first.
++      legodimensions::gpu_native::FlushPipelineLibrary(150);
++#endif
++      legodimensions::ExitNativeGameNow();
++    };
+     host.quit = [this] {
+       // Use the same listener/TerminateTitle path as the window's close button.
+       // Exiting the UI loop directly reaches OnDestroy's guest-thread join,

@@ -1,0 +1,59 @@
+diff --git a/rexlego/src/gpu_native/pipeline_recipes.h b/rexlego/src/gpu_native/pipeline_recipes.h
+index 716146b..d2a3aa2 100644
+--- a/rexlego/src/gpu_native/pipeline_recipes.h
++++ b/rexlego/src/gpu_native/pipeline_recipes.h
+@@ -70,6 +70,10 @@ struct RecipeState {
+   D3D12_PIPELINE_STATE_FLAGS flags;
+ };
+ 
++// The on-disk record sizes. A change here needs a new kMagic.
++static_assert(sizeof(RecipeInput) == 88);
++static_assert(sizeof(RecipeState) == 492);
++
+ struct PipelineRecipe {
+   std::array<wchar_t, 32> name;
+   RecipeState state;
+@@ -231,7 +235,11 @@ class PipelineRecipes {
+   }
+ 
+   // Read into a temporary database and publish it only after all records pass.
+-  bool Read(std::istream& file, uint64_t file_size);
++  // A foreign build fingerprint is accepted only when the caller allows it
++  // (portable seeds): every record is still rehashed against its name, so a
++  // stale recipe can only describe a pipeline this build never asks for.
++  bool Read(std::istream& file, uint64_t file_size, bool allow_foreign_build = false,
++            std::string* foreign_build = nullptr);
+ 
+  private:
+   static constexpr uint64_t kMagic = 0x015350474f47454cull;
+@@ -244,15 +252,16 @@ class PipelineRecipes {
+   uint64_t bytes_ = kHeaderBytes;
+ };
+ 
+-bool PipelineRecipes::Read(std::istream& file, uint64_t file_size) {
++bool PipelineRecipes::Read(std::istream& file, uint64_t file_size, bool allow_foreign_build,
++                           std::string* foreign_build) {
+   if (file_size < kHeaderBytes || file_size > kMaxRecipeFileBytes) return false;
+   uint64_t magic;
+   char fingerprint[sizeof(kNativeGpuBuildFingerprint)];
+   uint32_t shader_count, recipe_count;
+-  if (!ReadRecipeValue(file, magic) || magic != kMagic ||
+-      !ReadRecipeValue(file, fingerprint) ||
+-      std::memcmp(fingerprint, kNativeGpuBuildFingerprint, sizeof(fingerprint)) ||
+-      !ReadRecipeValue(file, shader_count) || !ReadRecipeValue(file, recipe_count) ||
++  if (!ReadRecipeValue(file, magic) || magic != kMagic || !ReadRecipeValue(file, fingerprint)) return false;
++  const bool foreign = std::memcmp(fingerprint, kNativeGpuBuildFingerprint, sizeof(fingerprint)) != 0;
++  if (foreign && !allow_foreign_build) return false;
++  if (!ReadRecipeValue(file, shader_count) || !ReadRecipeValue(file, recipe_count) ||
+       recipe_count > kMaxRecipes || shader_count > recipe_count * kShaderStages.size()) return false;
+   PipelineRecipes loaded;
+   for (uint32_t id = 0; id < shader_count; ++id) {
+@@ -287,6 +296,8 @@ bool PipelineRecipes::Read(std::istream& file, uint64_t file_size) {
+   if (static_cast<uint64_t>(file.tellg()) != file_size) return false;
+   loaded.bytes_ = file_size;
+   *this = std::move(loaded);
++  if (foreign && foreign_build)
++    foreign_build->assign(fingerprint, std::find(fingerprint, fingerprint + sizeof(fingerprint), '\0'));
+   return true;
+ }
+ 

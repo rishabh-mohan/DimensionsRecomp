@@ -1,0 +1,318 @@
+[gameplay 15:02:09] python C:\Users\<user>\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\python.exe
+[gameplay 15:02:09] gameplay ROUTE DRY RUN (no game); arms native; route <workspace>\build\agent3\prewarm\gameplay-route.txt; -Seconds 1500; WS <workspace>
+[gameplay 15:02:09] ZONE: prompt sidecar --zone --zone-delay 45 on (zone step answered from the Toy Pad LEDs); route mark v-replace not wired
+same <workspace>\build\agent3\prewarm\explore-route.txt (246 steps, 66 marks)
+same <workspace>\build\agent3\prewarm\gameplay-route.txt (302 steps, 57 marks)
+[gameplay 15:02:09] native pinned MANIFEST sha256 6D841C1E7D03B8A4 = pin
+# verify-bins 2026-11-26 15:02:09
+PASS <workspace>\build\agent16\pack\native6pack-bin: 8 rows, 8 files, 0 FAIL; MANIFEST sha256 6D841C1E7D03B8A40B595E6ABDBBA02ACA4F478587623F6CC530FFA5E5BFD9A6
+RESULT: 0 FAIL
+[gameplay 15:02:10] day launcher: state      ended (since 2026-11-25 20:00:12)
+[gameplay 15:02:10] desktop exebox-4GKONH5462ZHF7ECXAPCOSHTBF (hidden: not visible to the user, no screenshots)
+[gameplay 15:02:11] RAM free 16.8 GB
+[gameplay 15:02:11] note (a real run would refuse): not on the interactive desktop (exebox-4GKONH5462ZHF7ECXAPCOSHTBF)
+[gameplay 15:02:12] copy <workspace>\build\agent3\prewarm\bin-native: 9 files, 9 copied now, all sha256 = source
+# verify-bins 2026-11-26 15:02:12
+PASS <workspace>\build\agent3\prewarm\bin-native: 8 rows, 8 files, 0 FAIL; MANIFEST sha256 6D841C1E7D03B8A40B595E6ABDBBA02ACA4F478587623F6CC530FFA5E5BFD9A6
+RESULT: 0 FAIL
+[gameplay 15:02:13] COMMAND (real run, arm native): powershell -NoProfile -ExecutionPolicy Bypass -File <workspace>\harness\run-game.ps1 -BinDir <workspace>\build\agent3\prewarm\bin-native -Seconds 1500 -GpuLog -Tag gp-native -RunsRoot <workspace>\build\agent3\prewarm\runs -InputScript <workspace>\build\agent3\prewarm\gameplay-route.txt -Cvar native_fps_limit=60 -Env LEGO_NATIVE_TRACE_DIR=<workspace>\build\agent3\prewarm\trace-native-20261126-150208
+[gameplay 15:02:13] SIDECAR (real run, arm native): C:\Users\<user>\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\python.exe -B <workspace>\build\agent3\prewarm\prompt_sidecar.py --runs-root <workspace>\build\agent3\prewarm\runs --tag gp-native --not-before 2026-11-26T15:02:13.1324552-06:00 --tags-dir <workspace>\build\agent3\prewarm\tags --timeout 1740 --delay 2 --boot starter --on "pad (?P<pad>[123]) mode 3 lit (00 00 16|00 00 05)=>batman@*" --on "pad (?P<pad>[123]) mode 3 lit (F4 69 16|3D 1A 05)=>gandalf@*" --on "pad (?P<pad>[123]) mode 3 lit (F4 00 16|3D 00 05)=>wyldstyle@*" --led-shots --zone --zone-delay 45
+run      <workspace>\build\agent3\prewarm\dryrun-runs\20261126-150213-gp-native
+mode     FUNCTIONAL ONLY (hidden desktop exebox-4GKONH5462ZHF7ECXAPCOSHTBF), NOT FOR TIMING
+command  legodimensions.exe --log_file=<workspace>\build\agent3\prewarm\dryrun-runs\20261126-150213-gp-native\game.log --log_flush_interval=1 --perf_log_csv=<workspace>\build\agent3\prewarm\dryrun-runs\20261126-150213-gp-native\perf.csv --native_settings_load=false --discord_rpc=false --audio_mute=true --pause_when_unfocused=false --input_backend=xinput
+env      LEGO_NATIVE_FRAME_METRICS=<workspace>\build\agent3\prewarm\dryrun-runs\20261126-150213-gp-native\frames.csv AGENT3_VPAD=<workspace>\build\agent3\prewarm\dryrun-runs\20261126-150213-gp-native\vpad-state.bin LEGO_NATIVE_TRACE_DIR=<workspace>\build\agent3\prewarm\trace-native-20261126-150208
+input    <workspace>\build\agent3\prewarm\gameplay-route.txt (302 steps); virtual pad <workspace>\build\agent3\prewarm\dryrun-runs\20261126-150213-gp-native\xinput1_4.dll
+dry run: not launched (9 files linked, 0 copied; map found)
+[gameplay 15:02:14] run-game -DryRun (native) exit 0
+[gameplay 15:02:14] prompt sidecar --help exit 0, then-mark/then-action/on/zone/led-shots flags present
+--- A: boot starter, prompts, ctl, route marks
+ok   A boot: 3 LOADs
+ok   A title LED cycle: no prompt fired
+ok   A batman prompt: 2 fires (replace x2), on-max stops a 3rd
+ok   A ctl dir created
+ok   A ctl files renamed: 001.done 002.done 003.done 004.done 005.err 006.err 007.err 008.done 009.err
+ok   A 005.err says unknown command
+ok   A 006.err says already on pad
+ok   A 007.err says no tag file
+ok   A 009.err says bad pad
+ok   A 008.done status = the slot map after move/swap/remove/place
+ok   A route mark tp-replace-wyldstyle: REMOVE + LOAD
+ok   A wyldstyle prompt on pad 3 (she is on pad 1): a move
+ok   A gandalf prompt on pad 1 (he is on pad 2): a move
+ok   A listener LOAD/REMOVE sequence (21 actions)
+ok   A sidecar exit 0
+ok   A result: prompts batman 2/2, wyldstyle 1/1, gandalf 1/1
+ok   A result: ctl 5 done / 4 err, route 1 ok / 1 err
+ok   A toypad-events.csv has prompt/ctl/route rows
+--- B: boot none, fixed-pad triggers
+ok   B no boot placement
+ok   B prompts -> plain LOADs batman pad 2, gandalf pad 1 only ([('load', 2, 0, 1), ('load', 1, 1, 2)])
+ok   B sidecar exit 0
+--- C: bad --on specs
+ok   C non-starter tag without @pad -> exit 2
+ok   C @* without a pad group -> exit 2
+ok   C bad regex -> exit 2
+ok   C bad pad -> exit 2
+ok   C --zone without --on prompts -> exit 2
+--- D: --zone step (3 -> 2 -> 1, one retry on pad 2), --led-shots, the speed-18 alert
+ok   D boot: 3 LOADs (batman 2, gandalf 1, wyldstyle 3)
+ok   D pad 3 FF 00 18 speed 15 before the prompts are done: no zone action
+ok   D ctl swap -> batman 2, gandalf 3, wyldstyle 1
+ok   D batman prompt answered (replace)
+ok   D step 1 (pad 3) after T0 + delay: 3 commands
+ok   D step 2 (pad 2): remove batman, place gandalf 2
+ok   D step 2: no handoff in 2 s -> one retry (remove + place gandalf 2)
+ok   D step 3 (pad 1): place batman 1
+ok   D listener LOAD/REMOVE sequence (17 actions)
+ok   D sidecar exit 0
+ok   D result: zone=done, zone-skips=0, alerts=1
+ok   D shot rows: zone-t0 zone-cue-pad2 zone-cue-pad1 zone-done alert1-plus05s
+ok   D zone rows: step 1 plan, retry handoff timed from the LOAD confirm
+--- E: --zone with no handoff: one retry, then the zone rule stops
+ok   E batman prompt: a plain LOAD on pad 2
+ok   E step 1: place wyldstyle 3, then the retry (remove + place)
+ok   E sequence: no action after the stop ([('load', 2, 0, 1), ('load', 3, 2, 3), ('remove', 3, 2), ('load', 3, 2, 3)])
+ok   E result: zone stopped at step 1, no shot rows without --led-shots
+ok   E sidecar exit 0
+--- F: --zone, a prompt after T0 (logged), pad 1 cue while step 1 is open (forward skip, counted)
+ok   F batman prompt: a plain LOAD on pad 2
+ok   F prompt replace (remove + LOAD batman 2) and step 1 (LOAD wyldstyle 3)
+ok   F skip to step 3: remove batman, LOAD batman 1
+ok   F sequence: 6 actions, ends remove batman 2 + LOAD batman 1 ([('load', 2, 0, 1), ('remove', 2, 0), ('load', 2, 0, 1), ('load', 3, 2, 3), ('remove', 2, 0), ('load', 1, 0, 1)])
+ok   F zone rows: 'prompt after T0' and the forward skip
+ok   F result: zone=done, zone-skips=1, batman 2/2
+ok   F sidecar exit 0
+RESULT: PASS (0 failed)
+[gameplay 15:03:14] prompt sidecar self-test (fake listener: boot, prompts, ctl place/remove/move/swap/replace/status, route marks, bad --on, zone step + retry/stop, led shots) exit 0
+tags ok: batman id=1 pad=2 index=0, gandalf id=2 pad=1 index=1, wyldstyle id=3 pad=3 index=2
+[gameplay 15:03:14] starter tag check exit 0
+[watch dry 15:03:14.834] SELFTEST jpg 1588 B; marks in csv 21 (first first-frame@12.70, last end@462.03); names e.g. dry-001-first-frame.jpg
+[watch dry 15:03:14.891] SELFTEST led shot rows 2 (zone-t0 alert1-plus05s); names e.g. dry-led-01-zone-t0.jpg
+[watch dry 15:03:14.896] SELFTEST ok
+[gameplay 15:03:14] watcher self-test exit 0
+== arm st0: run <workspace>\build\agent3\runs\20261122-221447-s4b-20-m1-level
+FAIL st0 clean exit: exit 0x00000000 early False close wm_close 1.36 s wer False crash 0 dumps 1
+INFO st0 desktop exebox-43UOS7KHIF2YTQULHHCRHMFIXO elapsed 464.5 s peak_ws 1302 MB exe DFBE1D43B28861A6 steps 119/119 stopped_by_script True error None
+INFO st0 input.csv 121 rows, perf.csv 11173 frames, game.log 497 lines
+PASS st0 input.csv: 121 rows
+  wait line 20 Toypad: pad 3 mode 1 lit FF FF FF 25             ok after 0.0 s: [2026-11-22 22:15:56.031
+  wait line 22 Toypad listener: LOAD -> pad=3 20                ok after 4.2 s: [2026-11-22 22:16:00.754
+  wait line 55 lit 99 42 0E 60                                  ok after 32.6 s: [2026-11-22 22:17:37.94
+  wait line 117 Toypad: pad 1 mode 3 lit FF 6E 00 240            ok after 20.9 s: [2026-11-22 22:20:57.64
+PASS st0 long waits: 4 of 4 ok
+INFO st0 front-end state path: no Native frontend transition lines (xenos arm or not logged)
+INFO st0 level / player control: no reliable marker yet (the orange FF 6E 00 LED cycle is the title screen); furthest front-end state -; last mark end - check the screenshots
+    n      t_s mark             FE  draws    verts  fps worst_ms LED                  loglns shot
+    1    12.70 first-frame       -    218      222   59    151.9 -                       42 -
+    2    62.91 title             -    226     1022   61    229.3 pad0 m1 FF FF FF        43 -
+    3    67.82 pads-white        -    223      775   58    150.2 pad1 m1 FF FF FF        76 -
+    4    72.16 tags-placed       -    220      528   56     44.7 pad1 m1 FF FF FF        24 -
+    5    81.16 m01               -    220      528   45    154.3 pad1 m1 FF FF FF         0 -
+    6    87.10 m02               -    220      528   36    126.2 pad1 m1 FF FF FF         0 -
+    7    94.91 m03               -    220      534   49     83.8 pad1 m1 FF FF FF         0 -
+    8   100.91 m04               -    220      534   39     85.4 pad1 m1 FF FF FF         0 -
+    9   106.87 m05               -    220      534   42     77.0 pad1 m1 FF FF FF         0 -
+   10   112.92 m06               -    220      534   27    192.5 pad1 m1 FF FF FF         0 -
+   11   118.89 m07               -    220      534   34    159.3 pad1 m1 FF FF FF         0 -
+   12   124.86 m08               -    220      534   34     83.7 pad1 m1 FF FF FF         0 -
+   13   130.84 m09               -    220      534   55     65.5 pad1 m1 FF FF FF         0 -
+   14   136.74 m10               -    220      534   55     58.9 pad1 m1 FF FF FF         0 -
+   15   169.52 story-load        -    218      222   56     58.5 pad1 m3 99 42 0E        51 -
+   16   369.04 vortex            -   4646   851921    4  12037.2 pad1 m3 FF 6E 00        26 -
+   17   384.10 v-idle            -    770   114028   39    703.1 pad1 m3 FF 00 00        55 -
+   18   392.94 v-start           -    791   112988   35    105.8 pad1 m3 00 6E 00        48 -
+   19   401.82 v-start-a         -    789   116732   25    171.6 pad1 m3 FF 00 00        21 -
+   20   432.01 settled           -    805   132238    6   3138.9 pad1 m3 00 00 18        50 -
+   21   462.03 end               -    792   125966   41   2282.7 pad1 m3 00 00 18        54 -
+PASS st0 toypad tags: listener LOAD 3 REMOVE 0; game saw figure added 3 removed 0
+INFO st0 stalls (frames > 100 ms): 680 total, no in-level mark
+    frame 8931: 12037.2 ms (after mark story-load)
+    frame 8995: 3616.2 ms (after mark story-load)
+    frame 10735: 3138.9 ms (after mark v-start-a)
+    frame 8727: 2422.9 ms (after mark story-load)
+    frame 10777: 2282.7 ms (after mark settled)
+    frame 8989: 2250.7 ms (after mark story-load)
+    frame 10797: 2049.9 ms (after mark settled)
+    frame 8927: 2020.1 ms (after mark story-load)
+    frame 10775: 1989.6 ms (after mark settled)
+    frame 10733: 1721.2 ms (after mark v-start-a)
+INFO st0 fps whole run: median 52.6, p1 2.3 (11172 frames; functional run, not timing)
+INFO st0 missing draws: n/a (no native trace)
+INFO st0 warning/error line types: 13 (150 lines)
+    [warning] [krnl] [NtCreateFile] FAILED: path='d:\INSTALL#_#.DAT' -> #x# x136
+    [warning] [krnl] Stub XFileFsDeviceInformation! x2
+    [warning] [krnl] IoDismountVolumeByFileHandle(#x#) - stub x2
+    [warning] [krnl] [NtCreateFile] FAILED: path='d:\INSTALL#_#.HDR' -> #x# x1
+    [warning] [krnl] __imp__XamBackgroundDownloadSetMode STUB x1
+    [error] [krnl] STUCK-LOCK: critical section #x# still not acquired after #s. owner=guest thread object #x#, lock_count=#, recursion=#;  x1
+    [error] [krnl] STUCK-LOCK: the owner is tid #x# (unnamed), parked at lr=# with r#=#. If that lr is another RtlEnterCriticalSection, the x1
+    [error] [krnl] STUCK-LOCK: owner's callers: # <- # <- # <- # <- # <- # <- # <- # <- # x1
+    [error] [krnl] STUCK-LOCK: waiter's callers: lr=# <- # <- # <- # <- # <- # <- # x1
+    [error] [krnl] STUCK-LOCK: GPU thread: executing PM# opcode #x# | read ptr #x#, write ptr #x# x1
+    [critical] [core] [FATAL] Minidump written to hang-#.dmp x1
+    [warning] [krnl] __imp__XNetLogonGetTitleID STUB x1
+PASS st0 screenshots: 0 in -
+selftest <workspace>\build\agent3\runs\20261122-221447-s4b-20-m1-level: marks 21 perf 11173 fe_states 0 -> ok
+== arm st1: run <workspace>\build\agent3\runs\20261122-210059-s4b-L0-off-level
+PASS st1 clean exit: exit 0x00000000 early False close wm_close 19.43 s wer False crash 0 dumps 0
+INFO st1 desktop exebox-43UOS7KHIF2YTQULHHCRHMFIXO elapsed 476.19 s peak_ws 1253 MB exe DFBE1D43B28861A6 steps 119/119 stopped_by_script True error None
+INFO st1 input.csv 121 rows, perf.csv 34437 frames, game.log 594 lines
+PASS st1 input.csv: 121 rows
+  wait line 20 Toypad: pad 3 mode 1 lit FF FF FF 25             ok after 0.1 s: [2026-11-22 21:02:02.181
+  wait line 22 Toypad listener: LOAD -> pad=3 20                ok after 3.7 s: [2026-11-22 21:02:06.582
+  wait line 55 lit 99 42 0E 60                                  ok after 42.9 s: [2026-11-22 21:03:51.81
+  wait line 117 Toypad: pad 1 mode 3 lit FF 6E 00 240            ok after 14.5 s: [2026-11-22 21:07:02.79
+PASS st1 long waits: 4 of 4 ok
+INFO st1 front-end state path: no Native frontend transition lines (xenos arm or not logged)
+INFO st1 level / player control: no reliable marker yet (the orange FF 6E 00 LED cycle is the title screen); furthest front-end state -; last mark end - check the screenshots
+    n      t_s mark             FE  draws    verts  fps worst_ms LED                  loglns shot
+    1     7.61 first-frame       -    218      222  422     30.5 -                       35 -
+    2    57.68 title             -    226     1022  190    292.3 pad0 m1 FF FF FF        50 -
+    3    62.56 pads-white        -    220      528  194     38.4 pad1 m1 FF FF FF        76 -
+    4    66.44 tags-placed       -    220      528  205     34.1 pad1 m1 FF FF FF        24 -
+    5    75.36 m01               -    220      528  236     44.3 pad1 m1 FF FF FF         0 -
+    6    81.29 m02               -    220      534  232     30.2 pad1 m1 FF FF FF         0 -
+    7    87.22 m03               -    220      534   78     37.2 pad1 m1 FF FF FF         0 -
+    8    93.26 m04               -    220      534  212    103.1 pad1 m1 FF FF FF         0 -
+    9    99.17 m05               -    220      534  224     36.5 pad1 m1 FF FF FF         0 -
+   10   105.09 m06               -    220      534  115     42.7 pad1 m1 FF FF FF         0 -
+   11   110.97 m07               -    220      534  238     31.6 pad1 m1 FF FF FF         0 -
+   12   116.87 m08               -    220      534  223     37.8 pad1 m1 FF FF FF         0 -
+   13   122.79 m09               -    220      534  207     39.9 pad1 m1 FF FF FF         0 -
+   14   128.68 m10               -    220      534  216     31.1 pad1 m1 FF FF FF         0 -
+   15   171.65 story-load        -    218      222  123    147.0 pad1 m3 99 42 0E        55 -
+   16   362.58 vortex            -   4111   622581   13   1829.8 pad1 m3 FF 6E 00        22 -
+   17   377.61 v-idle            -    770   120364   26    329.8 pad1 m3 FF 00 18        50 -
+   18   386.70 v-start           -    791   113788   20    936.4 pad1 m3 00 6E 18        28 -
+   19   395.55 v-start-a         -    789   126926   29    388.8 pad1 m3 00 6E 18        31 -
+   20   425.62 settled           -    786   124366   36    519.9 pad1 m3 00 00 18       116 -
+   21   455.76 end               -    786   124302   30     68.1 pad1 m3 FF 00 18       100 -
+PASS st1 toypad tags: listener LOAD 3 REMOVE 0; game saw figure added 3 removed 0
+INFO st1 stalls (frames > 100 ms): 359 total, no in-level mark
+    frame 28697: 1829.8 ms (after mark story-load)
+    frame 29910: 1491.1 ms (after mark story-load)
+    frame 32317: 936.4 ms (after mark v-idle)
+    frame 31903: 925.8 ms (after mark story-load)
+    frame 32315: 805.7 ms (after mark v-idle)
+    frame 29913: 776.9 ms (after mark story-load)
+    frame 29915: 646.8 ms (after mark story-load)
+    frame 29911: 571.3 ms (after mark story-load)
+    frame 28280: 564.1 ms (after mark story-load)
+    frame 32319: 540.7 ms (after mark v-idle)
+INFO st1 fps whole run: median 218.7, p1 9.8 (34436 frames; functional run, not timing)
+INFO st1 missing draws: n/a (no native trace)
+INFO st1 warning/error line types: 7 (144 lines)
+    [warning] [krnl] [NtCreateFile] FAILED: path='d:\INSTALL#_#.DAT' -> #x# x136
+    [warning] [krnl] Stub XFileFsDeviceInformation! x2
+    [warning] [krnl] IoDismountVolumeByFileHandle(#x#) - stub x2
+    [warning] [krnl] [NtCreateFile] FAILED: path='d:\INSTALL#_#.HDR' -> #x# x1
+    [warning] [krnl] __imp__XamBackgroundDownloadSetMode STUB x1
+    [warning] [krnl] __imp__XNetLogonGetTitleID STUB x1
+    [warning] [krnl] [NtCreateFile] FAILED: path='ttappdata:\GUI#\CONFIG.XML' -> #x# x1
+PASS st1 screenshots: 0 in -
+selftest <workspace>\build\agent3\runs\20261122-210059-s4b-L0-off-level: marks 21 perf 34437 fe_states 0 -> ok
+RESULT: selftest ok
+[gameplay 15:03:15] gameplay_post self-test exit 0
+== arm native: run <workspace>\build\agent16\smoke4bp\runs\20261125-174131-smoke-4bp
+PASS native clean exit: exit 0x00000000 early False close wm_close 3.17 s wer False crash 0 dumps 0
+INFO native desktop Default elapsed 303.37 s peak_ws 2240 MB exe FA761654D665BC92 steps 55/91 stopped_by_script False error None
+INFO native input.csv 58 rows, perf.csv 29938 frames, game.log 2480 lines
+PASS native fingerprint: 39129c4c059be5f0 (expected 39129c4c059be5f0)
+PASS native input.csv: 58 rows
+PASS native long waits: 0 of 0 ok
+INFO native front-end state path: none@17:41:36.7 > 7@17:42:04.6 > 0@17:43:39.2
+INFO native level / player control: no reliable marker yet (the orange FF 6E 00 LED cycle is the title screen); furthest front-end state 0; last mark idle-210 - check the screenshots
+    n      t_s mark             FE  draws    verts  fps worst_ms LED                  loglns shot
+    1     4.65 first-frame    none    n/a      n/a   88     17.2 -                      386 -
+    2    54.66 title             7    n/a      n/a  127     59.9 pad0 m1 FF FF FF       135 -
+    3    63.50 after-start       7    n/a      n/a  109     17.3 pad0 m1 FF FF FF         0 -
+    4    72.33 after-a1          7    n/a      n/a  196     12.4 pad1 m1 FF FF FF        83 -
+    5    81.18 after-a2          7    n/a      n/a  163      9.4 pad1 m1 FF FF FF         0 -
+    6    91.20 idle-10           7    n/a      n/a  164      9.5 pad1 m1 FF FF FF         0 -
+    7   101.22 idle-20           7    n/a      n/a  177     10.5 pad1 m1 FF FF FF         0 -
+    8   111.23 idle-30           7    n/a      n/a  179     14.7 pad1 m1 FF FF FF         0 -
+    9   121.25 idle-40           7    n/a      n/a  175      9.2 pad1 m1 FF FF FF         0 -
+   10   131.27 idle-50           0    n/a      n/a  239     33.6 pad1 m1 FF FF FF        50 -
+   11   141.27 idle-60           0    n/a      n/a   68    643.7 pad1 m3 99 42 0E       389 -
+   12   151.28 idle-70           0    n/a      n/a   54    669.4 pad1 m3 99 42 0E       296 -
+   13   161.29 idle-80           0    n/a      n/a   52     29.9 pad1 m3 99 42 0E         2 -
+   14   171.31 idle-90           0    n/a      n/a   22    157.6 pad1 m3 99 42 0E        54 -
+   15   181.32 idle-100          0    n/a      n/a    9    314.9 pad1 m3 99 42 0E         3 -
+   16   191.32 idle-110          0    n/a      n/a   10   1130.0 pad1 m3 99 42 0E       410 -
+   17   201.34 idle-120          0    n/a      n/a   41    314.6 pad1 m3 99 42 0E       109 -
+   18   211.35 idle-130          0    n/a      n/a   44    194.8 pad1 m3 99 42 0E       124 -
+   19   221.36 idle-140          0    n/a      n/a   32     68.4 pad1 m3 99 42 0E        36 -
+   20   231.36 idle-150          0    n/a      n/a   49    123.6 pad1 m3 99 42 0E         0 -
+   21   241.39 idle-160          0    n/a      n/a   49    166.1 pad1 m3 99 42 0E        14 -
+   22   251.40 idle-170          0    n/a      n/a   25    242.5 pad1 m3 99 42 0E       190 -
+   23   261.41 idle-180          0    n/a      n/a   29     63.3 pad1 m3 99 42 0E        12 -
+   24   271.43 idle-190          0    n/a      n/a   23     93.9 pad1 m3 99 42 0E        41 -
+   25   281.43 idle-200          0    n/a      n/a   41     94.2 pad1 m3 99 42 0E       105 -
+   26   291.44 idle-210          0    n/a      n/a   26    145.5 pad1 m3 99 42 0E        36 -
+FAIL native toypad tags: listener LOAD 0 REMOVE 0; game saw figure added 0 removed 0 (no toypad-events.csv)
+INFO native stalls (frames > 100 ms): 237 total, no in-level mark
+    frame 26936: 1130.0 ms (after mark idle-100)
+    frame 25443: 669.4 ms (after mark idle-60)
+    frame 25056: 643.7 ms (after mark idle-50)
+    frame 26938: 555.8 ms (after mark idle-100)
+    frame 25444: 388.4 ms (after mark idle-60)
+    frame 26760: 314.9 ms (after mark idle-90)
+    frame 27070: 314.6 ms (after mark idle-110)
+    frame 26766: 287.9 ms (after mark idle-90)
+    frame 26942: 272.4 ms (after mark idle-110)
+    frame 26940: 268.4 ms (after mark idle-110)
+INFO native fps whole run: median 187.8, p1 10.9 (29937 frames; functional run, not timing)
+PASS native missing draws (native trace, whole run): 0 events in 0 of 29937 frames
+INFO native warning/error line types: 7 (156 lines)
+    [warning] [krnl] [NtCreateFile] FAILED: path='d:\INSTALL#_#.DAT' -> #x# x136
+    [warning] [core] Native GPU: completion callback GPU wait took #.# ms x12
+    [warning] [core] Native GPU: shader not present in AOT cache, hash=#x# x2
+    [warning] [krnl] Stub XFileFsDeviceInformation! x2
+    [warning] [krnl] IoDismountVolumeByFileHandle(#x#) - stub x2
+    [warning] [krnl] [NtCreateFile] FAILED: path='d:\INSTALL#_#.HDR' -> #x# x1
+    [warning] [krnl] __imp__XamBackgroundDownloadSetMode STUB x1
+CHECK native screenshots: 0 in <workspace>\build\agent16\smoke4bp\shots\20261125-174125
+RESULT: FAIL: native toypad tags
+[gameplay 15:03:16] post native wiring (M16 smoke run as stand-in) exit 0, fingerprint + trace + RESULT ok
+'zone' is not allowed with 'manual' (there the ctl files drive the zone step)
+[gameplay 15:03:16] word combo 'zone manual' exit 2 (expected 2: ok)
+'cand5' is not allowed with 'manual' or 'explore' (route runs with 'nativeonly' only)
+[gameplay 15:03:16] word combo 'cand5 manual nativeonly' exit 2 (expected 2: ok)
+'cand5' is not allowed with 'manual' or 'explore' (route runs with 'nativeonly' only)
+[gameplay 15:03:17] word combo 'cand5 explore nativeonly' exit 2 (expected 2: ok)
+'cand5' is not allowed with 'manual' or 'explore' (route runs with 'nativeonly' only)
+[gameplay 15:03:17] word combo 'cand5 manual dump nativeonly' exit 2 (expected 2: ok)
+'cand5' needs 'nativeonly' (and not 'xenosonly')
+[gameplay 15:03:17] word combo 'cand5' exit 2 (expected 2: ok)
+'cand5' needs 'nativeonly' (and not 'xenosonly')
+[gameplay 15:03:17] word combo 'cand5 nativeonly xenosonly' exit 2 (expected 2: ok)
+'dump' is allowed only with 'manual', or with all of 'cand5' + 'zone' + 'nativeonly' (functional, untimed)
+[gameplay 15:03:18] word combo 'dump' exit 2 (expected 2: ok)
+unknown word(s): bogusword (known: explore manual nativeonly xenosonly dryrun allowhidden dump zone cand5 cand6)
+[gameplay 15:03:18] word combo 'bogusword' exit 2 (expected 2: ok)
+'dump' is allowed only with 'manual', or with all of 'cand5' + 'zone' + 'nativeonly' (functional, untimed)
+[gameplay 15:03:18] word combo 'nativeonly cand5 dump' exit 2 (expected 2: ok)
+'dump' is allowed only with 'manual', or with all of 'cand5' + 'zone' + 'nativeonly' (functional, untimed)
+[gameplay 15:03:19] word combo 'nativeonly zone dump' exit 2 (expected 2: ok)
+'cand5' needs 'nativeonly' (and not 'xenosonly')
+[gameplay 15:03:19] word combo 'cand5 zone dump' exit 2 (expected 2: ok)
+'dump' needs the native arm (not with 'xenosonly')
+[gameplay 15:03:19] word combo 'nativeonly cand5 zone dump xenosonly' exit 2 (expected 2: ok)
+'cand5' is not allowed with 'manual' or 'explore' (route runs with 'nativeonly' only)
+[gameplay 15:03:20] word combo 'cand5 explore zone dump nativeonly' exit 2 (expected 2: ok)
+'cand6' needs 'nativeonly' (and not 'xenosonly')
+[gameplay 15:03:20] word combo 'cand6' exit 2 (expected 2: ok)
+'cand6' needs 'nativeonly' (and not 'xenosonly')
+[gameplay 15:03:20] word combo 'cand6 nativeonly xenosonly' exit 2 (expected 2: ok)
+'cand6' is not allowed with 'manual', 'explore' or 'dump' (route runs with 'nativeonly' only)
+[gameplay 15:03:20] word combo 'cand6 manual nativeonly' exit 2 (expected 2: ok)
+'cand6' is not allowed with 'manual', 'explore' or 'dump' (route runs with 'nativeonly' only)
+[gameplay 15:03:21] word combo 'cand6 explore nativeonly' exit 2 (expected 2: ok)
+'dump' is allowed only with 'manual', or with all of 'cand5' + 'zone' + 'nativeonly' (functional, untimed)
+[gameplay 15:03:21] word combo 'cand6 nativeonly zone dump' exit 2 (expected 2: ok)
+'cand6' is not allowed with 'manual', 'explore' or 'dump' (route runs with 'nativeonly' only)
+[gameplay 15:03:21] word combo 'cand6 manual dump nativeonly' exit 2 (expected 2: ok)
+'cand5' and 'cand6' exclude each other
+[gameplay 15:03:22] word combo 'cand5 cand6 nativeonly zone' exit 2 (expected 2: ok)
+[gameplay 15:03:22] dryrun-runs removed
+[gameplay 15:03:22] DRY RUN ALL PASS (1 refusal note(s): a real run now would refuse)

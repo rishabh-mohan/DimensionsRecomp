@@ -1,0 +1,26 @@
+diff --git a/rexlego/generated/rexglue.cmake b/rexlego/generated/rexglue.cmake
+index 0b3f0ae..85ccd07 100644
+--- a/rexlego/generated/rexglue.cmake
++++ b/rexlego/generated/rexglue.cmake
+@@ -128,6 +128,13 @@ endif()
+ # codegen, including one a project assembles itself rather than taking the
+ # library rexglue_setup_target() builds. The stamp comes first: the DEPFILE
+ # names it.
++# Android bring-up (agent18): the copied generated/ tree carries hand-inserted
++# memory fences, so a codegen re-run would silently drop them. With
++# REXGLUE_SKIP_CODEGEN=ON the existing generated sources are compiled as-is.
++option(REXGLUE_SKIP_CODEGEN "Compile the existing generated sources; never re-run codegen" OFF)
++if(REXGLUE_SKIP_CODEGEN)
++add_custom_target(legodimensions_codegen)
++else()
+ add_custom_command(
+     OUTPUT "${CMAKE_CURRENT_SOURCE_DIR}/generated/default/codegen.build.stamp"
+            ${REXGLUE_ENTRYPOINT_GENERATED_SOURCES}
+@@ -149,6 +156,7 @@ add_custom_command(
+ )
+ add_custom_target(legodimensions_codegen
+     DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/generated/default/codegen.build.stamp")
++endif()
+ 
+ # Include DLL module shared library targets if codegen has generated them
+ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/generated/default/dll_targets.cmake")

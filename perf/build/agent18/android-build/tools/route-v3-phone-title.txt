@@ -1,0 +1,38 @@
+# M18: route-v3-phone up to "mark title"; the route then ends and releases the pad for manual vpad_press.py driving
+# M18 phone copy of build\agent17\vk-run\kit3\route-v3.txt (read-only original). Identical up to "mark title"; after it every
+# sleep is x3 and wait_log timeouts x3 (the N30 runs the title/menus at ~4-7 fps). Run with route_runner --time-scale 1.
+# build/agent17/vk-run/kit3/route-v3.txt - M17 phase 3: Vulkan (xenos) gameplay route. Generated: head + 2x walk block.
+# Adapted from build\agent3\gameplay\gameplay-route.txt (native, gated on 'Native frontend transition' lines, which the
+# Vulkan arms do not log: native_settings_frontend is off). Gates here use Toy Pad LED lines (logged on both paths) and
+# timed sleeps with the same input order. Native reference: runs\20261126-161014-gppw1-native (title 16:14:11, START
+# accepted 16:14:27, story 16:16:01, prompts to 16:19:18, zone 16:21:58). Sleeps are ~1.5x native for slower Vulkan.
+# Needs kit3\gameplay\prompt_sidecar.py beside it (RUN-VK3.ps1 starts it): tags 2 s after the all-pads-white line,
+# then answers the 3 story figure prompts and the zone step from the LEDs.
+wait_first_frame 240
+mark first-frame
+sleep 50                                        # install prompt ('install 536 MB'); v2: START at 58 s ignored, A at 67 s -> white
+press A
+wait_log "Toypad: pad 3 mode 1 lit FF FF FF" 25 # -> all pads white
+press A                                         # retries; once white was seen these match the next progress line
+wait_log "Toypad: pad 3 mode 1 lit FF FF FF|Toypad listener: LOAD|pad 3 mode 3 lit 99 42 0E" 20
+press A                                         # (harmless after white: native pressed A 6x here)
+wait_log "Toypad: pad 3 mode 1 lit FF FF FF|Toypad listener: LOAD|pad 3 mode 3 lit 99 42 0E" 20
+mark pads-white
+sleep 2
+press A                                         # native: 6x A to leave the install prompt (7 -> 0)
+sleep 6
+press A
+sleep 6
+press A
+sleep 6
+press A
+sleep 6
+press A
+sleep 6
+press A
+sleep 6
+wait_log "pad 3 mode 3 lit 99 42 0E" 120        # intro (amber)
+mark intro
+wait_log "pad 3 mode 3 lit FF 00 00 \(on 0 off 0 count 1 speed 30\)" 600   # title (rainbow cycle start; v2: 299 s)
+sleep 3
+mark title

@@ -1,5 +1,5 @@
 @echo off
-rem RUN-GAMEPLAY.cmd - M3 gameplay task: the scripted gameplay route on native4bp, then xenos (devfinal2).
+rem RUN-GAMEPLAY.cmd - M3 gameplay task: the scripted gameplay route on native6pack, then xenos (devfinal2).
 rem   RUN-GAMEPLAY.cmd            real run (interactive desktop; ~2 x 15-25 min, cap 25 min each; self-closing)
 rem   RUN-GAMEPLAY.cmd dryrun     no game: checks, command lines, run-game -DryRun, self-tests; exit 0 = pass (HEAVY I/O:
 rem                               copies + hashes the pinned native and xenos bins, ~600 MB)
@@ -13,12 +13,22 @@ rem                trace-native5d, LEGO_DUMP_MISSING_SHADERS, timing invalid)
 rem                cand6 (only with nativeonly; exit 2 with cand5, dump, manual, explore or xenosonly:
 rem                native arm = M16 native6pack-bin, copy bin-native6, tag gp6, trace-native6,
 rem                post fp e5c874ca2b87a59d; default off)
+rem                psoseed=FILE (PSO pre-warm A/B arm C1, only with nativeonly; exit 2 with manual,
+rem                explore, dump or xenosonly; FILE under the WS with the LEGOGPS header, else exit 2;
+rem                copied as native-pso-seed.bin into the new run dir only, via a per-run stage dir,
+rem                never into a bin dir; tag suffix s; run.json seed_pso; default off)
+rem                psowarm=RUNDIR (arm W1: a run dir under runs, only read; its seed and cache files
+rem                are copied into the new run dir, fresh user dir; tag suffix w; default off)
+rem                candpw1 (only with nativeonly; exit 2 with cand5, cand6, dump, manual, explore or
+rem                xenosonly: native arm = the PSO pre-warm candidate build\agent2\prewarm1-bin,
+rem                copy bin-nativepw1, tag gppw1, trace-nativepw1; MANIFEST, exe and fp pinned in the
+rem                ps1, exit 2 while unpinned; env LEGO_NATIVE_PSO_STATS=1; default off)
 rem Route = gameplay-route.txt (refined after the exploration run). Writes only build\agent3\gameplay\.
 rem Kit pins: every file this kit runs or reads as code/data is sha256-pinned here (the waiter pins only this .cmd);
 rem any mismatch refuses with exit 3 before anything starts. Paths are relative to the WS (three levels up).
 setlocal
 set "GP=%~dp0"
-set "GPPIN_01=82EBF1BCE9E64346D1A0381F4A9C58F46138088B68186FA703A60328C587183B|build\agent3\gameplay\gameplay-run.ps1"
+set "GPPIN_01=505EA89A1534DB502D50836B6D2F95ADAFA39BC2741992E00B68ACF053FD63AA|build\agent3\gameplay\gameplay-run.ps1"
 set "GPPIN_02=4BE7E90E16F08AAA5C7E069442DF8F602E79385FE287A5FA3FD4BD9521A1F776|build\agent3\gameplay\gameplay-watch.ps1"
 set "GPPIN_03=E33DF65402DF053C0DBA5328632A14A0B6B90831EA0E51B1DD319C98501C8F50|build\agent3\gameplay\gameplay_post.py"
 set "GPPIN_04=2C1977DE3652DF2496F57C9D4B10D0E73008871F8DF3B516D62DB52D59004D50|build\agent3\gameplay\gen_gameplay_route.py"

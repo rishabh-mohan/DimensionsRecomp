@@ -1,0 +1,41 @@
+﻿=== timing matrix: AB6 timed A/B: native6pack (n6) vs native4bp (nat), perf-bilinear, attract-long route, 3D-only score; warm per-bin PSO cache; cap60 x3 rotating + uncapped x1 each ===
+matrix   <workspace>\build\agent8\s5\matrix-ab6.json
+note     Every run: attract-long.txt virtual-pad route (as window 20261125-1804); capped runs end at first frame + 270 s (warm-up 90 + window 180), uncapped at first frame + 320 s (window 230: the uncapped anchor came at 135-168 s in 1804, natU-r1 was VOID at ff+270).
+note     Warm-up = the one unscored cold run per bin (cold-n6, cold-nat), first frame + 240 s, past the 3D anchor, so its PSO cache has seen the 3D scene.
+note     Warm cache: seed_chain = every scored run copies native-pso.bin + native-pso-recipes.bin (run-timing.ps1 -SeedCache) from the latest completed run of the SAME bin (cold run first, then each scored run of that bin), like a user's persistent cache. Never shared across bins. user_data_root stays per run (install data re-created each run, as in 1804).
+note     Settings: harness legodimensions.toml + present_effect = 'bilinear' = build/agent2/s5/native-fsr1/perf-bilinear.toml (FA47B1E3; window-ab6.ps1 checks the equality before starting).
+note     Pinned bins, never modified: native6pack-bin MANIFEST 6D841C1E (fp e5c874ca2b87a59d), native4bp-bin MANIFEST C5181520 (fp 39129c4c059be5f0; same MANIFEST as bin-native).
+note     Thermals: before each run wait until the GPU is below 72 C (NVML, timeout 60 s, flag cooldown_timeout); gpu.csv 1 Hz.
+settings warm-up from firstframe (boot timeout 240 s, settle 0 s); order roundrobin; close timeout 60 s; cooldown 10 s
+floor    every window >= 60 s after the first-frame signal (cold runs too; warm-ups raised to fit, misses flagged window_before_floor); sys.csv ON (1 s system-state log, sys.json per run)
+s5       gpu.csv ON (NVML 1 Hz); cooldown until GPU < 72 C (timeout 60 s, estimate 45 s per run); 3D score: reached >= 600 draws, start >= 1500 draws, span 120 s (score3d.py; VOID if not reached or short)
+arms:
+       n6: bin build/agent16/pack/native6pack-bin; frames native; x3; warm-up 90 s; window 180 s; group ab; toml present_effect='bilinear'; seed chain (latest completed run of the same bin); cap native_fps_limit=60; input attract-long.txt
+         native6pack (fp e5c874ca2b87a59d), native_fps_limit=60, bilinear, warm per-bin PSO cache
+       nat: bin build/agent16/pack/native4bp-bin; frames native; x3; warm-up 90 s; window 180 s; group ab (ref); toml present_effect='bilinear'; seed chain (latest completed run of the same bin); cap native_fps_limit=60; input attract-long.txt
+         pinned native (native4bp, MANIFEST C5181520 = bin-native), native_fps_limit=60, bilinear, warm per-bin PSO cache
+       n6U: bin build/agent16/pack/native6pack-bin; frames native; x1; warm-up 90 s; window 230 s; group ab; toml present_effect='bilinear'; seed chain (latest completed run of the same bin); LAST (after the regular rounds); cap native_fps_limit=0 (UNCAPPED); input attract-long.txt
+         native6pack UNCAPPED, native_fps_limit=0, after the cap60 rounds, x1
+       natU: bin build/agent16/pack/native4bp-bin; frames native; x1; warm-up 90 s; window 230 s; group ab; toml present_effect='bilinear'; seed chain (latest completed run of the same bin); LAST (after the regular rounds); cap native_fps_limit=0 (UNCAPPED); input attract-long.txt
+         native4bp UNCAPPED, native_fps_limit=0, after the cap60 rounds, x1
+cold     n6 (build/agent16/pack/native6pack-bin), nat (build/agent16/pack/native4bp-bin): unscored, before round 1 (warm-up 60 s, window 180 s)
+round 1  n6 nat
+round 2  nat n6
+round 3  n6 nat
+round 4  n6U natU
+order    n6 nat | nat n6 | n6 nat | n6U natU
+estimate 10 runs (2 cold), about 59 min (warm boot 12 s, cold boot 25 s, close 5 s per run)
+
+--- preflight ---
+desktop    WinSta0\Default -> interactive desktop: timing can be valid
+LogonUI    not running
+power      AC (Win32_Battery status 2, charge 100 %)
+free RAM   16.54 GB
+game       no legodimensions.exe running
+builds     none (clang* (not clangd/clang-format), lld*, ld.lld, llvm-*, ninja, cmake, dxc*, cl, link, lib, mt, rc, msbuild, rexglue*, codegen*, sccache, ccache, rustc, cargo)
+bin        build/agent16/pack/native4bp-bin : ok (MANIFEST.txt)
+bin        build/agent16/pack/native6pack-bin : ok (MANIFEST.txt)
+screensaver none
+sys.csv    on: drivers\sys-csv.ps1 logs the system state every 1 s in every run (sys.csv, sys.json)
+estimate   10 runs, about 59 min: done around 13:42
+keep-awake ON (SetThreadExecutionState continuous+system+display until the matrix ends)

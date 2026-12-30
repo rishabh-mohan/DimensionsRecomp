@@ -1,0 +1,155 @@
+diff --git a/rexglue-sdk/include/rex/atomic_ref.h b/rexglue-sdk/include/rex/atomic_ref.h
+new file mode 100644
+index 0000000..7c14be2
+--- /dev/null
++++ b/rexglue-sdk/include/rex/atomic_ref.h
+@@ -0,0 +1,84 @@
++#pragma once
++// rex::atomic_ref: std::atomic_ref where the standard library has it, otherwise
++// (libc++ before 19, e.g. the Android NDK r27) a minimal equivalent on the
++// GCC/Clang __atomic builtins covering the operations the SDK and games use.
++
++#include <atomic>
++#include <cstddef>
++
++namespace rex {
++
++#if defined(__cpp_lib_atomic_ref)
++template <typename T>
++using atomic_ref = std::atomic_ref<T>;
++#else
++namespace detail {
++constexpr int BuiltinMemoryOrder(std::memory_order o) {
++  return o == std::memory_order_relaxed   ? __ATOMIC_RELAXED
++         : o == std::memory_order_consume ? __ATOMIC_CONSUME
++         : o == std::memory_order_acquire ? __ATOMIC_ACQUIRE
++         : o == std::memory_order_release ? __ATOMIC_RELEASE
++         : o == std::memory_order_acq_rel ? __ATOMIC_ACQ_REL
++                                          : __ATOMIC_SEQ_CST;
++}
++constexpr std::memory_order CasFailureOrder(std::memory_order o) {
++  return o == std::memory_order_acq_rel   ? std::memory_order_acquire
++         : o == std::memory_order_release ? std::memory_order_relaxed
++                                          : o;
++}
++}  // namespace detail
++
++template <typename T>
++class atomic_ref {
++ public:
++  static constexpr bool is_always_lock_free = __atomic_always_lock_free(sizeof(T), 0);
++  static constexpr std::size_t required_alignment = alignof(T) > sizeof(T) ? alignof(T) : sizeof(T);
++
++  explicit atomic_ref(T& ref) noexcept : p_(&ref) {}
++
++  T load(std::memory_order o = std::memory_order_seq_cst) const noexcept {
++    return __atomic_load_n(p_, detail::BuiltinMemoryOrder(o));
++  }
++  void store(T v, std::memory_order o = std::memory_order_seq_cst) const noexcept {
++    __atomic_store_n(p_, v, detail::BuiltinMemoryOrder(o));
++  }
++  T exchange(T v, std::memory_order o = std::memory_order_seq_cst) const noexcept {
++    return __atomic_exchange_n(p_, v, detail::BuiltinMemoryOrder(o));
++  }
++  bool compare_exchange_weak(T& expected, T desired, std::memory_order s,
++                             std::memory_order f) const noexcept {
++    return __atomic_compare_exchange_n(p_, &expected, desired, true,
++                                       detail::BuiltinMemoryOrder(s), detail::BuiltinMemoryOrder(f));
++  }
++  bool compare_exchange_weak(T& expected, T desired,
++                             std::memory_order o = std::memory_order_seq_cst) const noexcept {
++    return compare_exchange_weak(expected, desired, o, detail::CasFailureOrder(o));
++  }
++  bool compare_exchange_strong(T& expected, T desired, std::memory_order s,
++                               std::memory_order f) const noexcept {
++    return __atomic_compare_exchange_n(p_, &expected, desired, false,
++                                       detail::BuiltinMemoryOrder(s), detail::BuiltinMemoryOrder(f));
++  }
++  bool compare_exchange_strong(T& expected, T desired,
++                               std::memory_order o = std::memory_order_seq_cst) const noexcept {
++    return compare_exchange_strong(expected, desired, o, detail::CasFailureOrder(o));
++  }
++  T fetch_add(T v, std::memory_order o = std::memory_order_seq_cst) const noexcept {
++    return __atomic_fetch_add(p_, v, detail::BuiltinMemoryOrder(o));
++  }
++  T fetch_sub(T v, std::memory_order o = std::memory_order_seq_cst) const noexcept {
++    return __atomic_fetch_sub(p_, v, detail::BuiltinMemoryOrder(o));
++  }
++  T fetch_or(T v, std::memory_order o = std::memory_order_seq_cst) const noexcept {
++    return __atomic_fetch_or(p_, v, detail::BuiltinMemoryOrder(o));
++  }
++  T fetch_and(T v, std::memory_order o = std::memory_order_seq_cst) const noexcept {
++    return __atomic_fetch_and(p_, v, detail::BuiltinMemoryOrder(o));
++  }
++
++ private:
++  T* p_;
++};
++#endif
++
++}  // namespace rex
+diff --git a/rexglue-sdk/src/system/xmemory.cpp b/rexglue-sdk/src/system/xmemory.cpp
+index 9360e77..c6165fb 100644
+--- a/rexglue-sdk/src/system/xmemory.cpp
++++ b/rexglue-sdk/src/system/xmemory.cpp
+@@ -11,6 +11,7 @@
+ 
+ #include <algorithm>
+ #include <atomic>
++#include <rex/atomic_ref.h>
+ #include <cstring>
+ #include <utility>
+ 
+@@ -2403,11 +2404,11 @@ bool PhysicalHeap::ProtectKeepWatch(uint32_t address, uint32_t size, uint32_t pr
+ // but MayHaveWriteWatches reads it without the lock, so the stores and that
+ // lockless load go through atomic_ref. Plain loads under the lock stay as-is.
+ static uint64_t LoadWatchBitsRelaxed(const uint64_t& bits) {
+-  return std::atomic_ref<uint64_t>(const_cast<uint64_t&>(bits)).load(std::memory_order_relaxed);
++  return rex::atomic_ref<uint64_t>(const_cast<uint64_t&>(bits)).load(std::memory_order_relaxed);
+ }
+ 
+ static void StoreWatchBitsRelaxed(uint64_t& bits, uint64_t value) {
+-  std::atomic_ref<uint64_t>(bits).store(value, std::memory_order_relaxed);
++  rex::atomic_ref<uint64_t>(bits).store(value, std::memory_order_relaxed);
+ }
+ 
+ void PhysicalHeap::EnableAccessCallbacks(uint32_t physical_address, uint32_t length,
+diff --git a/rexglue-sdk/src/system/xobject.cpp b/rexglue-sdk/src/system/xobject.cpp
+index b7aff0b..8c77ce7 100644
+--- a/rexglue-sdk/src/system/xobject.cpp
++++ b/rexglue-sdk/src/system/xobject.cpp
+@@ -10,6 +10,7 @@
+  */
+ 
+ #include <atomic>
++#include <rex/atomic_ref.h>
+ #include <bit>
+ #include <cstdint>
+ #include <vector>
+@@ -64,7 +65,7 @@ constexpr uint32_t kXObjSignatureStored = std::endian::native == std::endian::bi
+                                               : rex::byte_swap(static_cast<uint32_t>(kXObjSignature));
+ 
+ bool IsAtomicRefAligned(const uint32_t* p) {
+-  return reinterpret_cast<uintptr_t>(p) % std::atomic_ref<uint32_t>::required_alignment == 0;
++  return reinterpret_cast<uintptr_t>(p) % rex::atomic_ref<uint32_t>::required_alignment == 0;
+ }
+ 
+ // XObject::StashHandle (xobject.h) writes the signature before the handle.
+@@ -75,7 +76,7 @@ void StashHandleOrdered(X_DISPATCH_HEADER* header, uint32_t handle) {
+   header->wait_list_blink = handle;
+   uint32_t* flink = &header->wait_list_flink.value;
+   if (IsAtomicRefAligned(flink)) {
+-    std::atomic_ref<uint32_t>(*flink).store(kXObjSignatureStored, std::memory_order_release);
++    rex::atomic_ref<uint32_t>(*flink).store(kXObjSignatureStored, std::memory_order_release);
+   } else {
+     std::atomic_thread_fence(std::memory_order_release);
+     header->wait_list_flink = kXObjSignature;
+@@ -94,7 +95,7 @@ object_ref<XObject> LookupStashedObjectFast(KernelState* kernel_state,
+   }
+   // Pairs with the release store in StashHandleOrdered: once the signature is
+   // visible, so are the handle and the fully set-up object it names.
+-  if (std::atomic_ref<uint32_t>(*flink).load(std::memory_order_acquire) != kXObjSignatureStored) {
++  if (rex::atomic_ref<uint32_t>(*flink).load(std::memory_order_acquire) != kXObjSignatureStored) {
+     return object_ref<XObject>();
+   }
+   uint32_t handle = header->wait_list_blink;

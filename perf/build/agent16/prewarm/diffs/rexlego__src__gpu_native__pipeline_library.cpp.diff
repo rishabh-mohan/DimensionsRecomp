@@ -1,0 +1,424 @@
+diff --git a/rexlego/src/gpu_native/pipeline_library.cpp b/rexlego/src/gpu_native/pipeline_library.cpp
+index 236114d..2b735a2 100644
+--- a/rexlego/src/gpu_native/pipeline_library.cpp
++++ b/rexlego/src/gpu_native/pipeline_library.cpp
+@@ -12,7 +12,9 @@
+ #include <cstring>
+ #include <filesystem>
+ #include <fstream>
++#include <memory>
+ #include <mutex>
++#include <system_error>
+ #include <thread>
+ #include <unordered_set>
+ #include <vector>
+@@ -35,6 +37,11 @@ using Clock = std::chrono::steady_clock;
+ // across shader-bank changes (old entries never match new bytecode).
+ constexpr uint64_t kMaxLibraryBytes = 512ull << 20;
+ constexpr auto kQuietBeforeSave = std::chrono::seconds(3);
++// A steady trickle of new pipelines (seed workers, a long new level) never
++// goes quiet; save anyway once the oldest unsaved change is this old.
++constexpr auto kMaxUnsavedAge = std::chrono::seconds(15);
++// Prepared pipelines kept resident. Later ones load from the driver library.
++constexpr size_t kMaxResident = 512;
+ 
+ void HashBytecode(XXH3_state_t* state, const D3D12_SHADER_BYTECODE& code) {
+   const uint64_t size = code.pShaderBytecode ? code.BytecodeLength : 0;
+@@ -114,6 +121,16 @@ unsigned PreparationThreads() {
+   return unsigned(std::clamp<unsigned long>(requested, 1, limit));
+ }
+ 
++// LEGO_NATIVE_PSO_SEED_THREADS=<n> compiles the seed recipes the driver
++// library lacks on n below-normal background threads, at most 8 and at most
++// the core count. Unset: 3. 0: Prepare() compiles them before the guest starts.
++unsigned SeedThreads() {
++  const char* value = std::getenv("LEGO_NATIVE_PSO_SEED_THREADS");
++  const unsigned long requested = value && *value ? std::strtoul(value, nullptr, 10) : 3;
++  const unsigned limit = std::clamp(std::thread::hardware_concurrency(), 1u, 8u);
++  return unsigned(std::min<unsigned long>(requested, limit));
++}
++
+ // Preparation workers run at most this many recipes ahead of the in-order commit.
+ constexpr std::size_t kPrepareWindow = 64;
+ 
+@@ -151,6 +168,22 @@ class PipelineLibrary final : public plume::D3D12GraphicsPipelineCache {
+     recipe_path_ = path_.parent_path() / "native-pso-recipes.bin";
+     seed_path_ = path_.parent_path().parent_path() / "native-pso-seed.bin";
+     std::error_code error;
++    // A save cut off by process exit leaves its temporary file behind. The
++    // real files are only ever replaced by rename, so drop the leftovers.
++    // Only old ones: a fresh one may belong to a save in another instance.
++    std::vector<std::filesystem::path> stale;
++    const auto stale_before = std::filesystem::file_time_type::clock::now() - std::chrono::seconds(60);
++    std::filesystem::directory_iterator entry(path_.parent_path(), error);
++    for (const std::filesystem::directory_iterator end; !error && entry != end; entry.increment(error)) {
++      const auto name = entry->path().filename().wstring();
++      if (!name.starts_with(L"native-pso") || !name.ends_with(L".tmp")) continue;
++      std::error_code time_error;
++      const auto written = entry->last_write_time(time_error);
++      if (!time_error && written < stale_before) stale.push_back(entry->path());
++    }
++    for (const auto& path : stale) std::filesystem::remove(path, error);
++    if (!stale.empty()) REXLOG_INFO("Native GPU: removed {} stale pipeline cache temporaries", stale.size());
++    error.clear();
+     const auto size = std::filesystem::file_size(path_, error);
+     if (!error && size && size <= kMaxLibraryBytes) {
+       blob_.resize(size_t(size));
+@@ -221,6 +254,7 @@ class PipelineLibrary final : public plume::D3D12GraphicsPipelineCache {
+     // Applies one recipe's result on this thread, in recipe order, exactly as
+     // the serial loop always has. Returns false once the device is removed.
+     const auto commit = [&](const std::wstring& name, PreparedPipeline&& item) {
++      std::lock_guard lock(mutex_);
+       totals.load_ns += item.load_ns;
+       totals.compile_ns += item.compile_ns;
+       totals.max_compile_ns = std::max(totals.max_compile_ns, item.compile_ns);
+@@ -241,7 +275,6 @@ class PipelineLibrary final : public plume::D3D12GraphicsPipelineCache {
+       }
+       prepared.insert(name);
+       // Keep the first pipelines resident. Later ones use the driver library.
+-      constexpr size_t kMaxResident = 512;
+       if (warmed_.size() < kMaxResident) warmed_.emplace(name, std::move(item.pipeline));
+       return true;
+     };
+@@ -258,20 +291,50 @@ class PipelineLibrary final : public plume::D3D12GraphicsPipelineCache {
+     };
+     // Seed files are read one at a time. The portable seed does not use the
+     // capacity reserved for recipes learned and saved by this installation.
++    // With seed threads, a seed recipe the driver library lacks is queued for
++    // the background workers instead of being compiled here.
++    const unsigned seed_threads = SeedThreads();
++    std::unordered_set<std::wstring> queued;
++    const auto load_seed = [&](const std::shared_ptr<const PipelineRecipes>& seed) {
++      for (const auto& recipe : seed->Entries()) {
++        std::wstring name(recipe->name.begin(), recipe->name.end());
++        if (prepared.contains(name) || queued.contains(name)) continue;
++        progress();
++        const auto desc = seed->Describe(*recipe, root_, inputs);
++        PreparedPipeline item;
++        HRESULT loaded;
++        {
++          std::lock_guard lock(mutex_);
++          loaded = library_->LoadGraphicsPipeline(name.c_str(), &desc, IID_PPV_ARGS(&item.pipeline));
++        }
++        if (SUCCEEDED(loaded)) {
++          item.result = PrepareResult::kLoaded;
++          commit(name, std::move(item));
++        } else {
++          queued.insert(name);
++          seed_jobs_.push_back({seed, recipe, std::move(name)});
++        }
++      }
++    };
+     if (prepare(recipes_)) {
+       for (const auto& path : SeedPaths()) {
+-        PipelineRecipes seed;
+-        if (!ReadRecipes(path, seed)) continue;
++        auto seed = std::make_shared<PipelineRecipes>();
++        if (!ReadRecipes(path, *seed, true)) continue;
+         REXLOG_INFO("Native GPU: using startup pipeline seed {} with {} recipes",
+-                    path.string(), seed.Entries().size());
+-        const bool complete = prepare(seed);
+-        for (const auto& recipe : seed.Entries()) {
+-          std::wstring name(recipe->name.begin(), recipe->name.end());
+-          if (prepared.contains(name)) seed_names_.insert(std::move(name));
++                    path.string(), seed->Entries().size());
++        {
++          // Every name the seed carries, compiled or not: the seed supplies
++          // these on every boot, so they are never recorded locally.
++          std::lock_guard lock(mutex_);
++          for (const auto& recipe : seed->Entries()) seed_names_.emplace(recipe->name.begin(), recipe->name.end());
+         }
+-        if (!complete) break;
++        if (seed_threads)
++          load_seed(seed);
++        else if (!prepare(*seed))
++          break;
+       }
+     }
++    std::unique_lock lock(mutex_);
+     const auto old_count = recipes_.Entries().size();
+     if (std::any_of(recipes_.Entries().begin(), recipes_.Entries().end(), [&](const auto& recipe) {
+           return seed_names_.contains(std::wstring(recipe->name.begin(), recipe->name.end()));
+@@ -290,17 +353,20 @@ class PipelineLibrary final : public plume::D3D12GraphicsPipelineCache {
+                     old_count - recipes_.Entries().size());
+       }
+     }
++    const size_t resident = warmed_.size();
++    lock.unlock();
+     if (stats)
+-      pso_stats::OnPrepare({totals.loaded, totals.compiled, totals.failed, warmed_.size(), threads,
++      pso_stats::OnPrepare({totals.loaded, totals.compiled, totals.failed, resident, threads,
+                             uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - start).count()),
+                             totals.load_ns, totals.compile_ns, totals.max_compile_ns});
+-    if (!totals.loaded && !totals.compiled && !totals.failed) {
++    if (!totals.loaded && !totals.compiled && !totals.failed && seed_jobs_.empty()) {
+       REXLOG_INFO("Native GPU: no startup pipeline recipes yet; recording during gameplay");
+       return;
+     }
+     REXLOG_INFO("Native GPU: startup pipelines loaded={} compiled={} failed={} resident={} elapsed_ms={}",
+-                totals.loaded, totals.compiled, totals.failed, warmed_.size(),
++                totals.loaded, totals.compiled, totals.failed, resident,
+                 std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - start).count());
++    if (!seed_jobs_.empty()) StartSeedWorkers(seed_threads);
+   }
+ 
+   ID3D12PipelineState* load(const D3D12_GRAPHICS_PIPELINE_STATE_DESC& desc) override {
+@@ -327,11 +393,15 @@ class PipelineLibrary final : public plume::D3D12GraphicsPipelineCache {
+       // This is an opportunistic save check on the present thread. Serialize
+       // holds the same mutex on a background thread; never wait for it here.
+       std::unique_lock lock(mutex_, std::try_to_lock);
++      const auto now = Clock::now();
+       if (!lock.owns_lock() || (!unsaved_ && !recipes_dirty_) ||
+-          Clock::now() - last_store_ < kQuietBeforeSave) return;
++          (now - last_store_ < kQuietBeforeSave && now - first_unsaved_ < kMaxUnsavedAge)) return;
++      bool expected = false;
++      if (!saving_.compare_exchange_strong(expected, true)) return;
++      // Changes made while this save runs wait at most kMaxUnsavedAge again,
++      // and a failed save is not retried on every frame.
++      first_unsaved_ = now;
+     }
+-    bool expected = false;
+-    if (!saving_.compare_exchange_strong(expected, true)) return;
+     std::thread([this] {
+       Save();
+       saving_.store(false);
+@@ -339,6 +409,7 @@ class PipelineLibrary final : public plume::D3D12GraphicsPipelineCache {
+   }
+ 
+   void Stop() {
++    StopSeedWorkers(std::chrono::milliseconds(500));
+     while (saving_.load()) std::this_thread::sleep_for(std::chrono::milliseconds(5));
+     Save();
+     std::lock_guard lock(mutex_);
+@@ -350,12 +421,150 @@ class PipelineLibrary final : public plume::D3D12GraphicsPipelineCache {
+                 stats_.hits, stats_.misses, stats_.stored, stats_.saves);
+   }
+ 
++  // The close path, where Stop() never runs. Stops the seed workers without
++  // waiting for them, then saves inside budget_ms. It never starts a second
++  // save next to a running one: it waits for that one, or gives up.
++  void Flush(unsigned budget_ms) {
++    const auto start = Clock::now();
++    const auto deadline = start + std::chrono::milliseconds(budget_ms);
++    seed_stop_.store(true);
++    if (!budget_ms) {
++      REXLOG_WARN("Native GPU: pipeline cache flush skipped; no time left before exit");
++      return;
++    }
++    bool expected = false;
++    while (!saving_.compare_exchange_strong(expected, true)) {
++      expected = false;
++      if (Clock::now() >= deadline) {
++        REXLOG_WARN("Native GPU: pipeline cache flush skipped; a save is still running after {} ms", budget_ms);
++        return;
++      }
++      std::this_thread::sleep_for(std::chrono::milliseconds(2));
++    }
++    SaveRecipes();
++    const bool library = Clock::now() < deadline;
++    if (library) SaveLibrary();
++    saving_.store(false);
++    const auto stats = Stats();
++    REXLOG_INFO("Native GPU: pipeline cache flushed on close library={} hits={} misses={} stored={} saves={} elapsed_ms={}",
++                library ? "done" : "skipped", stats.hits, stats.misses, stats.stored, stats.saves,
++                std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - start).count());
++  }
++
+   PipelineLibraryStats Stats() {
+     std::lock_guard lock(mutex_);
+     return stats_;
+   }
+ 
+  private:
++  // A seed recipe the driver library lacked at startup. The job owns what
++  // Describe() points into, so it outlives Stop() and the seed file.
++  struct SeedJob {
++    std::shared_ptr<const PipelineRecipes> source;
++    std::shared_ptr<const PipelineRecipe> recipe;
++    std::wstring name;
++  };
++
++  // The workers hold their own references to the device and the root
++  // signature and never read device_, root_ or recipes_.
++  void StartSeedWorkers(unsigned threads) {
++    threads = unsigned(std::min<std::size_t>(threads, seed_jobs_.size()));
++    seed_device_ = device_;
++    seed_root_ = root_;
++    seed_start_ = Clock::now();
++    seed_active_.store(threads);
++    REXLOG_INFO("Native GPU: compiling {} seed pipelines on {} background threads (LEGO_NATIVE_PSO_SEED_THREADS)",
++                seed_jobs_.size(), threads);
++    unsigned started = 0;
++    for (unsigned i = 0; i < threads; ++i) {
++      try {
++        std::thread([this] { SeedWorker(true); }).detach();
++        ++started;
++      } catch (const std::system_error& error) {
++        REXLOG_WARN("Native GPU: seed pipeline worker failed to start: {}", error.what());
++        // Count out the worker that never ran. If the started ones have all
++        // finished already, this was the last one.
++        if (seed_active_.fetch_sub(1) == 1 && started) FinishSeedWorkers();
++      }
++    }
++    if (started) return;
++    // No thread could be created: compile the seed on this thread, as with
++    // LEGO_NATIVE_PSO_SEED_THREADS=0.
++    REXLOG_WARN("Native GPU: no seed pipeline worker started; compiling {} seed pipelines synchronously",
++                seed_jobs_.size());
++    seed_active_.store(1);
++    SeedWorker(false);
++  }
++
++  // A draw that needs a pipeline still queued or compiling here misses and
++  // compiles it itself, as without a seed; this worker then skips or drops it.
++  void SeedWorker(bool background) {
++    if (background) SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
++    std::vector<D3D12_INPUT_ELEMENT_DESC> inputs;
++    while (!seed_stop_.load()) {
++      const std::size_t index = seed_next_.fetch_add(1);
++      if (index >= seed_jobs_.size()) break;
++      const SeedJob& job = seed_jobs_[index];
++      {
++        std::lock_guard lock(mutex_);
++        if (seed_stop_.load()) break;
++        if (stored_names_.contains(job.name)) {
++          ++seed_skipped_;
++          continue;
++        }
++      }
++      const auto desc = job.source->Describe(*job.recipe, seed_root_.Get(), inputs);
++      Microsoft::WRL::ComPtr<ID3D12PipelineState> pipeline;
++      const auto compile_start = Clock::now();
++      const HRESULT compiled = seed_device_->CreateGraphicsPipelineState(&desc, IID_PPV_ARGS(&pipeline));
++      seed_compile_ns_ += uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - compile_start).count());
++      if (FAILED(compiled)) {
++        if (seed_stop_.load()) break;
++        if (FAILED(seed_device_->GetDeviceRemovedReason())) {
++          seed_stop_.store(true);
++          REXLOG_WARN("Native GPU: device removed; seed pipeline workers stopped");
++          break;
++        }
++        ++seed_failed_;
++        continue;
++      }
++      std::lock_guard lock(mutex_);
++      if (seed_stop_.load()) break;
++      // A draw may have compiled and stored it meanwhile; keep that one.
++      if (stored_names_.contains(job.name)) {
++        ++seed_skipped_;
++        continue;
++      }
++      Store(job.name, pipeline.Get());
++      if (warmed_.size() < kMaxResident) warmed_.emplace(job.name, std::move(pipeline));
++      ++seed_compiled_;
++    }
++    if (seed_active_.fetch_sub(1) == 1) FinishSeedWorkers();
++  }
++
++  // Runs once, for whoever brought seed_active_ to zero.
++  void FinishSeedWorkers() {
++    REXLOG_INFO("Native GPU: seed pipelines compiled={} failed={} skipped_stored={} of={} stopped={} elapsed_ms={} compile_ms={}",
++                seed_compiled_.load(), seed_failed_.load(), seed_skipped_.load(), seed_jobs_.size(),
++                seed_stop_.load(),
++                std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - seed_start_).count(),
++                seed_compile_ns_.load() / 1000000);
++    // The last worker drops the references; Stop() has not released the device yet.
++    seed_root_.Reset();
++    seed_device_.Reset();
++  }
++
++  // Stop(): the workers may still be inside CreateGraphicsPipelineState. Wait
++  // for them before device.cpp releases the device; after the timeout their
++  // own references keep it alive and the stop flag keeps them off the cache.
++  void StopSeedWorkers(std::chrono::milliseconds timeout) {
++    seed_stop_.store(true);
++    const auto deadline = Clock::now() + timeout;
++    while (seed_active_.load() && Clock::now() < deadline) std::this_thread::sleep_for(std::chrono::milliseconds(2));
++    if (const unsigned active = seed_active_.load())
++      REXLOG_WARN("Native GPU: {} seed pipeline workers still compiling after {} ms", active, timeout.count());
++  }
++
+   // load(), store() and CreateAuxiliary() with the PSO stats compiled in or
+   // out. The <false> versions are the code these functions had before.
+   template <bool kStats>
+@@ -499,19 +708,28 @@ class PipelineLibrary final : public plume::D3D12GraphicsPipelineCache {
+     return paths;
+   }
+ 
+-  bool ReadRecipes(const std::filesystem::path& path, PipelineRecipes& destination) {
++  bool ReadRecipes(const std::filesystem::path& path, PipelineRecipes& destination, bool seed = false) {
+     std::error_code error;
+     const auto size = std::filesystem::file_size(path, error);
+     if (error) return false;
+     std::ifstream file(path, std::ios::binary);
+-    if (destination.Read(file, size)) return true;
++    std::string foreign_build;
++    if (destination.Read(file, size, seed, &foreign_build)) {
++      if (!foreign_build.empty())
++        REXLOG_INFO("Native GPU: startup pipeline seed {} fp {} != build fp {}; all {} recipes passed the name check",
++                    path.string(), foreign_build, kNativeGpuBuildFingerprint, destination.Entries().size());
++      return true;
++    }
+     REXLOG_WARN("Native GPU: ignoring invalid or incompatible pipeline recipes {}", path.string());
+     return false;
+   }
+ 
+   void Store(const std::wstring& name, ID3D12PipelineState* pipeline) {
+-    // The library may already have the name even when its load failed.
++    // The library may already have the name even when its load failed. Either
++    // way it holds the name now, so the seed workers skip it.
++    stored_names_.insert(name);
+     if (SUCCEEDED(library_->StorePipeline(name.c_str(), pipeline))) {
++      if (!unsaved_ && !recipes_dirty_) first_unsaved_ = Clock::now();
+       ++stats_.stored;
+       ++unsaved_;
+       last_store_ = Clock::now();
+@@ -521,6 +739,7 @@ class PipelineLibrary final : public plume::D3D12GraphicsPipelineCache {
+   void Record(const std::wstring& name, const D3D12_GRAPHICS_PIPELINE_STATE_DESC& desc) {
+     if (root_ && desc.pRootSignature == root_ && !seed_names_.contains(name) &&
+         recipes_.Record(name, desc)) {
++      if (!unsaved_ && !recipes_dirty_) first_unsaved_ = Clock::now();
+       recipes_dirty_ = true;
+       last_store_ = Clock::now();
+     }
+@@ -555,6 +774,10 @@ class PipelineLibrary final : public plume::D3D12GraphicsPipelineCache {
+ 
+   void Save() {
+     SaveRecipes();
++    SaveLibrary();
++  }
++
++  void SaveLibrary() {
+     const bool stats = pso_stats::Enabled();
+     uint64_t saved = 0;
+     // The buffer is allocated outside mutex_; only the size query and Serialize
+@@ -629,7 +852,18 @@ class PipelineLibrary final : public plume::D3D12GraphicsPipelineCache {
+   PipelineLibraryStats stats_;
+   uint64_t unsaved_ = 0;
+   Clock::time_point last_store_{};
++  Clock::time_point first_unsaved_{};  // oldest unsaved change, or the last save start
+   std::atomic<bool> saving_{false};
++  // Names in the driver library since startup, stored or already present.
++  std::unordered_set<std::wstring> stored_names_;
++  std::vector<SeedJob> seed_jobs_;  // filled before the workers start; never cleared
++  Microsoft::WRL::ComPtr<ID3D12Device8> seed_device_;
++  Microsoft::WRL::ComPtr<ID3D12RootSignature> seed_root_;
++  Clock::time_point seed_start_{};
++  std::atomic<std::size_t> seed_next_{0};
++  std::atomic<unsigned> seed_active_{0};
++  std::atomic<bool> seed_stop_{false};
++  std::atomic<uint64_t> seed_compiled_{0}, seed_failed_{0}, seed_skipped_{0}, seed_compile_ns_{0};
+ };
+ 
+ PipelineLibrary* g_library = nullptr;
+@@ -713,6 +947,10 @@ bool CreateAuxiliaryPipeline(ID3D12Device* device,
+   return CreateUncached(device, desc, pipeline);
+ }
+ 
++void FlushPipelineLibrary(unsigned budget_ms) {
++  if (auto* library = g_library) library->Flush(budget_ms);
++}
++
+ void StopPipelineLibrary() {
+   if (!g_library) {
+     // The counting stand-in is unregistered but, like the library, never deleted.

@@ -1,0 +1,290 @@
+diff --git a/rexglue-sdk/include/rex/graphics/vulkan/command_processor.h b/rexglue-sdk/include/rex/graphics/vulkan/command_processor.h
+index cc62fc9..0158a91 100644
+--- a/rexglue-sdk/include/rex/graphics/vulkan/command_processor.h
++++ b/rexglue-sdk/include/rex/graphics/vulkan/command_processor.h
+@@ -736,6 +736,31 @@ class VulkanCommandProcessor : public CommandProcessor {
+     uint32_t host_index = UINT32_MAX;
+     bool valid = false;
+   } active_occlusion_query_;
++#ifdef __ANDROID__
++  // vk_gpu_timing_log_s diagnostic: a TOP/BOTTOM_OF_PIPE timestamp pair per
++  // submission in a ring, read back when the submission's fence completes.
++  bool GpuTimingWriteBegin(VkCommandBuffer command_buffer, uint64_t submission);
++  void GpuTimingWriteEnd(VkCommandBuffer command_buffer, uint64_t submission);
++  void GpuTimingCollect(uint64_t first_submission, uint64_t last_submission);
++  void GpuTimingShutdown();
++  static constexpr uint32_t kGpuTimingRingSize = 256;  // Submissions, 2 queries each.
++  VkQueryPool gpu_timing_query_pool_ = VK_NULL_HANDLE;
++  PFN_vkCmdWriteTimestamp gpu_timing_cmd_write_timestamp_ = nullptr;
++  PFN_vkGetQueryPoolResults gpu_timing_get_query_pool_results_ = nullptr;
++  bool gpu_timing_unsupported_ = false;
++  double gpu_timing_period_ns_ = 0.0;
++  uint64_t gpu_timing_valid_mask_ = 0;
++  // Submission whose queries occupy each ring slot, 0 if free.
++  std::array<uint64_t, kGpuTimingRingSize> gpu_timing_slot_submission_{};
++  uint64_t gpu_timing_last_end_ticks_ = 0;
++  int64_t gpu_timing_window_start_ns_ = 0;
++  uint64_t gpu_timing_submissions_ = 0;
++  uint64_t gpu_timing_skipped_ = 0;
++  double gpu_timing_sum_ns_ = 0.0;
++  double gpu_timing_union_ns_ = 0.0;
++  double gpu_timing_max_ns_ = 0.0;
++  int64_t gpu_timing_fence_wait_ns_ = 0;
++#endif  // __ANDROID__
+   struct VertexBufferState {
+     uint32_t address = UINT32_MAX;
+     uint32_t size = UINT32_MAX;
+diff --git a/rexglue-sdk/src/graphics/vulkan/command_processor.cpp b/rexglue-sdk/src/graphics/vulkan/command_processor.cpp
+index 2eb6f98..ec3a36d 100644
+--- a/rexglue-sdk/src/graphics/vulkan/command_processor.cpp
++++ b/rexglue-sdk/src/graphics/vulkan/command_processor.cpp
+@@ -92,6 +92,13 @@ REXCVAR_DEFINE_STRING(headless_shot_dir, "/data/local/tmp/lego/logs/shots", "GPU
+     .lifecycle(rex::cvar::Lifecycle::kHotReload);
+ #endif
+ 
++#ifdef __ANDROID__
++REXCVAR_DEFINE_INT32(vk_gpu_timing_log_s, 0, "GPU/Vulkan",
++                     "Log GPU busy time (per-submission timestamp queries) and fence wait time "
++                     "against wall time every N seconds (0 = off)")
++    .lifecycle(rex::cvar::Lifecycle::kHotReload);
++#endif
++
+ 
+ namespace rex::graphics::vulkan {
+ 
+@@ -1924,6 +1931,9 @@ void VulkanCommandProcessor::ShutdownContext() {
+   AwaitAllQueueOperationsCompletion();
+   InvalidateAllVertexBufferResidency();
+   ShutdownOcclusionQueryResources();
++#ifdef __ANDROID__
++  GpuTimingShutdown();
++#endif
+ 
+   const ui::vulkan::VulkanDevice* const vulkan_device = GetVulkanDevice();
+   const ui::vulkan::VulkanDevice::Functions& dfn = vulkan_device->functions();
+@@ -5315,6 +5325,178 @@ void VulkanCommandProcessor::WriteGuestOcclusionResult(uint32_t sample_count_add
+   sample_counts->StencilFail_B = 0;
+ }
+ 
++#ifdef __ANDROID__
++namespace {
++int64_t GpuTimingNowNs() {
++  return std::chrono::duration_cast<std::chrono::nanoseconds>(
++             std::chrono::steady_clock::now().time_since_epoch())
++      .count();
++}
++}  // namespace
++
++bool VulkanCommandProcessor::GpuTimingWriteBegin(VkCommandBuffer command_buffer,
++                                                 uint64_t submission) {
++  if (REXCVAR_GET(vk_gpu_timing_log_s) <= 0 || gpu_timing_unsupported_) {
++    return false;
++  }
++  const ui::vulkan::VulkanDevice* const vulkan_device = GetVulkanDevice();
++  const ui::vulkan::VulkanDevice::Functions& dfn = vulkan_device->functions();
++  const VkDevice device = vulkan_device->device();
++  if (gpu_timing_query_pool_ == VK_NULL_HANDLE) {
++    const ui::vulkan::VulkanInstance::Functions& ifn =
++        vulkan_device->vulkan_instance()->functions();
++    const VkPhysicalDevice physical_device = vulkan_device->physical_device();
++    VkPhysicalDeviceProperties physical_device_properties;
++    ifn.vkGetPhysicalDeviceProperties(physical_device, &physical_device_properties);
++    uint32_t queue_family_count = 0;
++    ifn.vkGetPhysicalDeviceQueueFamilyProperties(physical_device, &queue_family_count, nullptr);
++    std::vector<VkQueueFamilyProperties> queue_families(queue_family_count);
++    ifn.vkGetPhysicalDeviceQueueFamilyProperties(physical_device, &queue_family_count,
++                                                 queue_families.data());
++    const uint32_t queue_family = vulkan_device->queue_family_graphics_compute();
++    const uint32_t valid_bits =
++        queue_family < queue_family_count ? queue_families[queue_family].timestampValidBits : 0;
++    const float period = physical_device_properties.limits.timestampPeriod;
++    gpu_timing_cmd_write_timestamp_ = reinterpret_cast<PFN_vkCmdWriteTimestamp>(
++        ifn.vkGetDeviceProcAddr(device, "vkCmdWriteTimestamp"));
++    gpu_timing_get_query_pool_results_ = reinterpret_cast<PFN_vkGetQueryPoolResults>(
++        ifn.vkGetDeviceProcAddr(device, "vkGetQueryPoolResults"));
++    bool supported = valid_bits != 0 && period > 0.0f && gpu_timing_cmd_write_timestamp_ &&
++                     gpu_timing_get_query_pool_results_;
++    if (supported) {
++      VkQueryPoolCreateInfo pool_info = {};
++      pool_info.sType = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO;
++      pool_info.queryType = VK_QUERY_TYPE_TIMESTAMP;
++      pool_info.queryCount = 2 * kGpuTimingRingSize;
++      supported = dfn.vkCreateQueryPool(device, &pool_info, nullptr, &gpu_timing_query_pool_) ==
++                  VK_SUCCESS;
++      if (!supported) {
++        gpu_timing_query_pool_ = VK_NULL_HANDLE;
++      }
++    }
++    if (!supported) {
++      REXGPU_WARN(
++          "vk_gpu_timing: timestamps unavailable (queue family {} timestampValidBits {}, "
++          "timestampComputeAndGraphics {}, timestampPeriod {}), disabled",
++          queue_family, valid_bits, physical_device_properties.limits.timestampComputeAndGraphics,
++          period);
++      gpu_timing_unsupported_ = true;
++      return false;
++    }
++    gpu_timing_period_ns_ = double(period);
++    gpu_timing_valid_mask_ = valid_bits >= 64 ? UINT64_MAX : (UINT64_C(1) << valid_bits) - 1;
++    gpu_timing_slot_submission_.fill(0);
++    gpu_timing_last_end_ticks_ = 0;
++    gpu_timing_window_start_ns_ = GpuTimingNowNs();
++    REXGPU_INFO(
++        "vk_gpu_timing: enabled, queue family {} timestampValidBits {} "
++        "timestampComputeAndGraphics {} timestampPeriod {} ns, ring {} submissions",
++        queue_family, valid_bits, physical_device_properties.limits.timestampComputeAndGraphics,
++        period, kGpuTimingRingSize);
++  }
++  const uint32_t slot = uint32_t(submission % kGpuTimingRingSize);
++  if (gpu_timing_slot_submission_[slot] && gpu_timing_slot_submission_[slot] != submission) {
++    // More than kGpuTimingRingSize submissions in flight - leave this one untimed.
++    ++gpu_timing_skipped_;
++    return false;
++  }
++  gpu_timing_slot_submission_[slot] = submission;
++  dfn.vkCmdResetQueryPool(command_buffer, gpu_timing_query_pool_, slot * 2, 2);
++  gpu_timing_cmd_write_timestamp_(command_buffer, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
++                                  gpu_timing_query_pool_, slot * 2);
++  return true;
++}
++
++void VulkanCommandProcessor::GpuTimingWriteEnd(VkCommandBuffer command_buffer,
++                                               uint64_t submission) {
++  const uint32_t slot = uint32_t(submission % kGpuTimingRingSize);
++  gpu_timing_cmd_write_timestamp_(command_buffer, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT,
++                                  gpu_timing_query_pool_, slot * 2 + 1);
++}
++
++void VulkanCommandProcessor::GpuTimingCollect(uint64_t first_submission,
++                                              uint64_t last_submission) {
++  if (gpu_timing_query_pool_ == VK_NULL_HANDLE) {
++    return;
++  }
++  const VkDevice device = GetVulkanDevice()->device();
++  const uint64_t mask = gpu_timing_valid_mask_;
++  for (uint64_t submission = first_submission; submission <= last_submission; ++submission) {
++    const uint32_t slot = uint32_t(submission % kGpuTimingRingSize);
++    if (gpu_timing_slot_submission_[slot] != submission) {
++      continue;
++    }
++    gpu_timing_slot_submission_[slot] = 0;
++    uint64_t ticks[2];
++    if (gpu_timing_get_query_pool_results_(device, gpu_timing_query_pool_, slot * 2, 2,
++                                           sizeof(ticks), ticks, sizeof(uint64_t),
++                                           VK_QUERY_RESULT_64_BIT) != VK_SUCCESS) {
++      ++gpu_timing_skipped_;
++      continue;
++    }
++    const uint64_t start = ticks[0] & mask;
++    const uint64_t end = ticks[1] & mask;
++    const double duration_ns = double((end - start) & mask) * gpu_timing_period_ns_;
++    gpu_timing_sum_ns_ += duration_ns;
++    gpu_timing_max_ns_ = std::max(gpu_timing_max_ns_, duration_ns);
++    ++gpu_timing_submissions_;
++    // Union of the busy intervals: only count the part after the latest end
++    // seen so far (submissions complete in order on the one queue).
++    if (end < start || (gpu_timing_last_end_ticks_ > end &&
++                        gpu_timing_last_end_ticks_ - end > (mask >> 1))) {
++      // Counter wrapped.
++      gpu_timing_union_ns_ += duration_ns;
++      gpu_timing_last_end_ticks_ = end;
++    } else {
++      const uint64_t union_start = std::max(start, gpu_timing_last_end_ticks_);
++      if (end > union_start) {
++        gpu_timing_union_ns_ += double(end - union_start) * gpu_timing_period_ns_;
++      }
++      gpu_timing_last_end_ticks_ = std::max(gpu_timing_last_end_ticks_, end);
++    }
++  }
++
++  const int32_t interval_s = REXCVAR_GET(vk_gpu_timing_log_s);
++  if (interval_s <= 0) {
++    return;
++  }
++  const int64_t now_ns = GpuTimingNowNs();
++  const int64_t wall_ns = now_ns - gpu_timing_window_start_ns_;
++  if (wall_ns < int64_t(interval_s) * INT64_C(1000000000)) {
++    return;
++  }
++  const double wall_s = double(wall_ns) * 1e-9;
++  const double busy_s = gpu_timing_sum_ns_ * 1e-9;
++  const double union_s = gpu_timing_union_ns_ * 1e-9;
++  const double fence_wait_s = double(gpu_timing_fence_wait_ns_) * 1e-9;
++  const double avg_ms =
++      gpu_timing_submissions_ ? gpu_timing_sum_ns_ * 1e-6 / double(gpu_timing_submissions_) : 0.0;
++  REXGPU_INFO(
++      "vk_gpu_timing: wall={:.2f}s gpu_busy={:.2f}s ({:.0f}%) gpu_union={:.2f}s ({:.0f}%) "
++      "submissions={} avg_gpu={:.1f}ms max_gpu={:.1f}ms fence_wait={:.2f}s ({:.0f}%) skipped={}",
++      wall_s, busy_s, 100.0 * busy_s / wall_s, union_s, 100.0 * union_s / wall_s,
++      gpu_timing_submissions_, avg_ms, gpu_timing_max_ns_ * 1e-6, fence_wait_s,
++      100.0 * fence_wait_s / wall_s, gpu_timing_skipped_);
++  gpu_timing_window_start_ns_ = now_ns;
++  gpu_timing_submissions_ = 0;
++  gpu_timing_skipped_ = 0;
++  gpu_timing_sum_ns_ = 0.0;
++  gpu_timing_union_ns_ = 0.0;
++  gpu_timing_max_ns_ = 0.0;
++  gpu_timing_fence_wait_ns_ = 0;
++}
++
++void VulkanCommandProcessor::GpuTimingShutdown() {
++  if (gpu_timing_query_pool_ != VK_NULL_HANDLE) {
++    const ui::vulkan::VulkanDevice* const vulkan_device = GetVulkanDevice();
++    vulkan_device->functions().vkDestroyQueryPool(vulkan_device->device(),
++                                                  gpu_timing_query_pool_, nullptr);
++    gpu_timing_query_pool_ = VK_NULL_HANDLE;
++  }
++  gpu_timing_slot_submission_.fill(0);
++}
++#endif  // __ANDROID__
++
+ void VulkanCommandProcessor::CheckSubmissionFenceAndDeviceLoss(uint64_t await_submission) {
+   // Only report once, no need to retry a wait that won't succeed anyway.
+   if (device_lost_) {
+@@ -5342,9 +5524,19 @@ void VulkanCommandProcessor::CheckSubmissionFenceAndDeviceLoss(uint64_t await_su
+     // defined by vkQueueSubmit additionally include in the first
+     // synchronization scope all commands that occur earlier in submission
+     // order."
++#ifdef __ANDROID__
++    const bool gpu_timing_wait =
++        gpu_timing_query_pool_ != VK_NULL_HANDLE && REXCVAR_GET(vk_gpu_timing_log_s) > 0;
++    const int64_t gpu_timing_wait_start_ns = gpu_timing_wait ? GpuTimingNowNs() : 0;
++#endif
+     VkResult wait_result =
+         dfn.vkWaitForFences(device, uint32_t(await_submission - submission_completed_),
+                             submissions_in_flight_fences_.data(), VK_TRUE, UINT64_MAX);
++#ifdef __ANDROID__
++    if (gpu_timing_wait) {
++      gpu_timing_fence_wait_ns_ += GpuTimingNowNs() - gpu_timing_wait_start_ns;
++    }
++#endif
+     if (wait_result == VK_SUCCESS) {
+       fences_awaited += await_submission - submission_completed_;
+     } else {
+@@ -5386,6 +5578,9 @@ void VulkanCommandProcessor::CheckSubmissionFenceAndDeviceLoss(uint64_t await_su
+                       submissions_in_flight_fences_awaited_end);
+   submissions_in_flight_fences_.erase(submissions_in_flight_fences_.cbegin(),
+                                       submissions_in_flight_fences_awaited_end);
++#ifdef __ANDROID__
++  GpuTimingCollect(submission_completed_ + 1, submission_completed_ + fences_awaited);
++#endif
+   submission_completed_ += fences_awaited;
+ 
+   // Reclaim semaphores.
+@@ -5757,7 +5952,16 @@ bool VulkanCommandProcessor::EndSubmission(bool is_swap) {
+       REXGPU_ERROR("Failed to begin a Vulkan command buffer");
+       return false;
+     }
++#ifdef __ANDROID__
++    const bool gpu_timing_written =
++        GpuTimingWriteBegin(command_buffer.buffer, GetCurrentSubmission());
++#endif
+     deferred_command_buffer_.Execute(command_buffer.buffer);
++#ifdef __ANDROID__
++    if (gpu_timing_written) {
++      GpuTimingWriteEnd(command_buffer.buffer, GetCurrentSubmission());
++    }
++#endif
+     if (dfn.vkEndCommandBuffer(command_buffer.buffer) != VK_SUCCESS) {
+       REXGPU_ERROR("Failed to end a Vulkan command buffer");
+       return false;

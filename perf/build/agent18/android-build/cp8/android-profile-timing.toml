@@ -1,0 +1,80 @@
+# build/agent17/android-profile.toml - M17: recommended legodimensions.toml for the Android (arm64) build,
+# target OnePlus Nord N30 (Adreno 619, Vulkan 1.1, no sparseBinding, ~4.5 GiB available).
+# Basis: android-mem\android-mem-plan.md section 6 (knob table section 2), measured on the PC Vulkan proxy
+# (vk-run\readout.md: v2 title pair, v3 gameplay runs). Keys from sections A-D work on the stock SDK; section E needs
+# the patches in build\agent17\patches (vk-bin-opt). Paths are the Android app's own; the installer/launcher sets them.
+# FINAL 09:41. Measured in-level on the PC proxy (v3 route, first story level, medians; N30 proxy = WS + GPU ded + GPU shr):
+#   shipped keys (default)            4006 MiB  fps ~15-16  STUCK-LOCK episodes
+#   sections A-D (android-b)          3487 MiB  (-519)  fps ~20  clean
+#   A-E on vk-bin-opt (android-opt)   3313 MiB  (-693)  fps ~19  clean
+#   Phone estimate for A-E: ~3.0-3.3 GiB (est.) against the 3.0-3.5 GiB ceiling. Measure with MemAvailable deltas, not PSS (M18).
+# Known open item: the Vulkan in-level lighting is dark (D3D12 is lit). Resolve readback is ruled out (T1 is still dark, T1b is
+# still lit). With the T1 lines in section D: 3136 MiB in-level proxy, phone ~2.9-3.1 GiB (est.).
+
+# --- A. Backend (mandatory on Android) -------------------------------------------------------------------------
+gpu_plugin = 'xenos'                  # the native D3D12 renderer does not exist on Android
+gpu_backend = 'vulkan'
+vulkan_sparse_shared_memory = false   # N30 has no sparseBinding, so this is the path it takes anyway; set
+                                      # explicitly so PC test runs measure the same (non-sparse) path
+                                      # NOTE: the 512 MiB shared-memory buffer is then fully committed (plan G1).
+                                      # M18 measured on the N30 that KGSL commits it eagerly (-513..-522 MiB of
+                                      # MemAvailable, invisible in PSS). Zero-copy (C2) via dma-buf works but the
+                                      # mapping is CPU-uncached (2.2 vs 14 GB/s), so it isn't viable: budget ~520 MiB.
+
+# --- B. Pacing: 30 fps cap (the guest game logic is 30 fps anyway; title/menus measured at 30 even with limit 60) --
+vsync = false
+framerate_limit = 30                  # host-side present limiter; measured exact 33.33 ms, CPU -31 % vs 60
+frame_rate = '30'
+vulkan_allow_present_mode_mailbox = false   # FIFO: one swapchain image fewer, no busy re-present
+
+# --- C. Render targets / resolution (largest knob-only levers) --------------------------------------------------
+resolution_scale = 1
+draw_resolution_scale_x = 1           # MUST stay 1: >1 allocates the scaled-resolve buffer (512 MiB x scale, G5b)
+draw_resolution_scale_y = 1
+native_2x_msaa = true                 # keep: false promotes 2x MSAA RTs to 4x (doubles them)
+gamma_render_target_as_unorm16 = false  # 8-bit gamma RTs: -5..15 MiB (est.), slight banding risk
+fullscreen = true                     # Android: always fullscreen
+
+# --- D. Caches, presenter, readback (stock SDK keys) -----------------------------------------------------------
+texture_cache_memory_limit_render_to_texture = 24
+texture_cache_memory_limit_soft = 160   # stock default 384, shipped 400
+texture_cache_memory_limit_hard = 320   # stock default 768, shipped 800
+texture_cache_memory_limit_soft_lifetime = 25   # 10 caused cutscene re-decode churn on PC (est.); 25 = android-b
+anisotropic_override = 2
+depth_of_field = false
+present_effect = 'bilinear'           # no FSR/CAS intermediates
+present_max_output_height = 720
+present_dither = false
+swap_post_effect = 'none'
+readback_resolve = 'fast'             # compatibility (shipped): the game needs resolve readback
+readback_resolve_half_pixel_offset = true
+readback_memexport_fast = true   # M18 r1opt7 A/B (profile: false)
+vulkan_readback_memexport = true
+vulkan_readback_resolve = true
+# T1 (measured 13:16, RUN-VK3d android-opt-rbn): no resolve readback. It drops the readback set (98 MiB in-level,
+# peak 159 MiB) for -173 MiB median / -244 MiB peak in-level proxy, with a clean run. It does NOT fix the dark lighting (M18's H1 is
+# refuted). Adopt after an Android functional check, since the shipped toml keeps 'fast' for compatibility. Both lines are
+# needed; 'none' alone falls back to vulkan_readback_resolve=true:
+# readback_resolve = 'none'
+# vulkan_readback_resolve = false
+clear_memory_page_state = false
+gpu_allow_invalid_fetch_constants = true
+invalid_function_nonfatal = true
+execute_unclipped_draw_vs_on_cpu = true
+primitive_processor_cache_min_indices = 4096
+non_seamless_cube_map = true
+native_scene_diagnostics = false
+toypad_emulation = true
+updates_check = false
+license_mask = 4294967295
+
+# --- E. Opt-build keys (build\agent17\patches 01-05; need the patched SDK; stock SDK ignores/warns) ------------
+# Measured together with patch 01 (no key): -174 MiB in-level proxy vs sections A-D alone, no fps cost.
+vulkan_vma_large_heap_block_size_mb = 32   # 02: VMA block 256 -> 32 MiB
+upload_buffer_pool_trim_age = 300          # 03: return idle upload/uniform/index pool pages
+vulkan_readback_buffer_align_kb = 1024     # 04
+vulkan_readback_eviction_frames = 30       # 04
+vulkan_log_memory_stats = false            # 05: diagnostics only; true logs per-category GPU memory
+
+# M18 patch 29 diagnostic: GPU busy vs fence wait every 5 s
+vk_gpu_timing_log_s = 5

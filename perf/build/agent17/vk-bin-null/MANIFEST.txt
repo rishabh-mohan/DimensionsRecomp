@@ -1,0 +1,30 @@
+# build/agent17/vk-bin-opt - E17.4 OPT PC Vulkan proxy (memory cuts, patches\01-05). NATIVE_GPU=OFF, REXGLUE_USE_VULKAN=ON (+D3D12), Release, clang 23.1.6.
+# staged 2026-11-27 08:09:27; build dir build\agent17\vk-build-opt; SDK = build\agent17\sdk-src-opt (sdk-src + patches\01-05).
+# name	size	mtime	sha256	source
+legodimensions.exe	170349568	2026-11-27 08:08:20	198F47CDFA253029FB6EBE8366BDFAF9B7380D83223D1BBEE0BD34B9C8F40D2E	build\agent17\vk-build-opt\legodimensions.exe
+legodimensions.map	39181584	2026-11-27 08:08:23	1361DE764DDB822418C3C5481A9F192C84F318EEAB7C565E8352C8BD1E156D6F	build\agent17\vk-build-opt\legodimensions.map
+rexruntime.dll	11701760	2026-11-27 08:08:28	7ED66553500371456DF0FEEA488FD528DE874984054BBB54075364CD497DFBDB	build\agent17\vk-build-opt\rexruntime.dll
+rexgpu-xenos.dll	7265280	2026-11-27 07:04:44	9694E2C1BBDD7E900BC1854C713E3803EFAF002DD0695A11476F2F3962EEF70A	build\agent17\sdk-src-opt\out\win-amd64\rexgpu-xenos.dll
+achievement_unlocked.wav	191018	2026-11-27 08:08:29	A707019154484B9DE0AD310826668C0B58C22B8A842227293421643901BC29A5	build\agent17\vk-build-opt\achievement_unlocked.wav
+FiraSans-Regular.ttf	456996	2026-11-21 10:55:11	C29556A2719BF613EF3D5E070E40D903A8965D9C081BECA1375DC1E6E0F93C23	DimensionsRecomp\rexlego\res\FiraSans-Regular.ttf
+# checks:
+#   PASS rexgpu-xenos.dll contains 'VulkanCommandProcessor'
+#   PASS rexgpu-xenos.dll contains 'VulkanSharedMemory'
+#   PASS rexgpu-xenos.dll contains 'vkCreateGraphicsPipelines'
+#   PASS rexgpu-xenos.dll contains 'vulkan_sparse_shared_memory'
+#   PASS rexgpu-xenos.dll contains 'vulkan_readback_resolve'
+#   PASS rexgpu-xenos.dll contains 'vulkan_readback_buffer_align_kb'
+#   PASS rexgpu-xenos.dll contains 'vulkan_readback_eviction_frames'
+#   PASS rexgpu-xenos.dll contains 'vulkan_log_memory_stats_interval'
+#   PASS rexgpu-xenos.dll contains '[memstats]'
+#   PASS rexgpu-xenos.dll contains 'memory_budget'
+#   PASS rexruntime.dll contains 'vulkan-1.dll'
+#   PASS rexruntime.dll contains 'vkCreateInstance'
+#   PASS rexruntime.dll contains 'VK_KHR_swapchain'
+#   PASS rexruntime.dll contains 'vulkan_log_memory_stats'
+#   PASS rexruntime.dll contains 'vulkan_vma_large_heap_block_size_mb'
+#   PASS rexruntime.dll contains 'upload_buffer_pool_trim_age'
+#   PASS rexruntime.dll contains 'shared_memory_upload_pool'
+#   legodimensions.exe imports: api-ms-win-crt-convert-l1-1-0.dll, api-ms-win-crt-environment-l1-1-0.dll, api-ms-win-crt-filesystem-l1-1-0.dll, api-ms-win-crt-heap-l1-1-0.dll, api-ms-win-crt-locale-l1-1-0.dll, api-ms-win-crt-math-l1-1-0.dll, api-ms-win-crt-runtime-l1-1-0.dll, api-ms-win-crt-stdio-l1-1-0.dll, api-ms-win-crt-string-l1-1-0.dll, api-ms-win-crt-time-l1-1-0.dll, KERNEL32.dll, MSVCP140.dll, ole32.dll, rexruntime.dll, SHELL32.dll, USER32.dll, VCRUNTIME140.dll, VCRUNTIME140_1.dll, WINMM.dll
+#   rexruntime.dll imports: ADVAPI32.dll, api-ms-win-crt-convert-l1-1-0.dll, api-ms-win-crt-environment-l1-1-0.dll, api-ms-win-crt-filesystem-l1-1-0.dll, api-ms-win-crt-heap-l1-1-0.dll, api-ms-win-crt-locale-l1-1-0.dll, api-ms-win-crt-math-l1-1-0.dll, api-ms-win-crt-runtime-l1-1-0.dll, api-ms-win-crt-stdio-l1-1-0.dll, api-ms-win-crt-string-l1-1-0.dll, api-ms-win-crt-time-l1-1-0.dll, api-ms-win-crt-utility-l1-1-0.dll, bcrypt.dll, dxgi.dll, GDI32.dll, HID.DLL, IMM32.dll, KERNEL32.dll, MSVCP140.dll, MSVCP140_ATOMIC_WAIT.dll, ole32.dll, SETUPAPI.dll, SHELL32.dll, USER32.dll, VCRUNTIME140.dll, VCRUNTIME140_1.dll, VERSION.dll, WINMM.dll, WS2_32.dll
+#   rexgpu-xenos.dll imports: api-ms-win-crt-convert-l1-1-0.dll, api-ms-win-crt-environment-l1-1-0.dll, api-ms-win-crt-filesystem-l1-1-0.dll, api-ms-win-crt-heap-l1-1-0.dll, api-ms-win-crt-locale-l1-1-0.dll, api-ms-win-crt-math-l1-1-0.dll, api-ms-win-crt-runtime-l1-1-0.dll, api-ms-win-crt-stdio-l1-1-0.dll, api-ms-win-crt-string-l1-1-0.dll, api-ms-win-crt-time-l1-1-0.dll, KERNEL32.dll, MSVCP140.dll, ole32.dll, rexruntime.dll, VCRUNTIME140.dll

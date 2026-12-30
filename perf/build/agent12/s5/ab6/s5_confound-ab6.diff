@@ -1,0 +1,45 @@
+﻿diff --git a/build/agent12/s5/s5_confound.py b/build/agent12/s5/ab6/s5_confound.py
+index eef5844..ce88300 100644
+--- a/build/agent12/s5/s5_confound.py
++++ b/build/agent12/s5/ab6/s5_confound.py
+@@ -32,9 +32,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+ import s5_gates as G  # noqa: E402
+ import s5_readout as R  # noqa: E402
+ 
+-CONFOUND = ('CONFOUND (window 20261125-1804): host load and effective CPU clock varied during the window. M16 saw '
+-            '5.3-7.5 nongame cores at ~1.6-1.75 GHz in ship60/n4bp60 runs vs 3.0-3.8 cores at ~2.7 GHz in nat60 runs '
+-            '(MsMpEng 1.35-1.8 vs ~0.9 cores); the per-run table and the confound check below give the whole set. '
++CONFOUND = ('CONFOUND (window %s): host load and effective CPU clock can vary between runs and arms (in window '
++            '20261125-1804 M16 saw 5.3-7.5 vs 3.0-3.8 nongame cores and ~1.6-1.75 vs ~2.7 GHz between runs; there the '
++            'CPU clock also tracked GPU power/heat). The per-run table and the confound check below give this set. '
+             'Arm fps / p99 contrasts may mix renderer effect with host load / CPU clock: do NOT state '
+             '"<arm> X% slower/faster" without this caveat. The low-load section is post-hoc and non-gating.')
+ 
+@@ -186,6 +186,7 @@ def main(argv=None):
+     p.add_argument('--draws', type=int, default=20000)
+     p.add_argument('--seed', type=int, default=1)
+     p.add_argument('--json', default=None)
++    p.add_argument('--window', default='?', help='window label for the CONFOUND statement (e.g. ab6-<stamp>)')
+     p.add_argument('--selftest', action='store_true')
+     a = p.parse_args(argv)
+     if a.selftest:
+@@ -195,8 +196,9 @@ def main(argv=None):
+         with open(fn, encoding='utf-8-sig') as fh:
+             runs += json.load(fh)['runs']
+     un = re.compile(a.unscored_tag)
++    stmt = CONFOUND.replace('%s', a.window, 1)
+     L = ['# s5_confound (POST-HOC, NON-GATING): low-load second = nongame < %.1f cores; gates JSON %s' % (a.low_thr, ', '.join(a.gates)),
+-         '# ' + CONFOUND, '']
++         '# ' + stmt, '']
+     per, arms = [], {}
+     for r in runs:
+         if un.search(str(r.get('tag') or '')):
+@@ -270,7 +272,7 @@ def main(argv=None):
+     sys.stdout.write('\n'.join(L) + '\n')
+     if a.json:
+         with open(a.json, 'w', encoding='utf-8', newline='\n') as fh:
+-            json.dump({'confound_statement': CONFOUND, 'low_thr': a.low_thr, 'runs': per, 'arms': summ,
++            json.dump({'confound_statement': stmt, 'low_thr': a.low_thr, 'runs': per, 'arms': summ,
+                        'confound_flags': flags, 'posthoc_lowload': cons}, fh, indent=1, default=str)
+             fh.write('\n')
+     return 0

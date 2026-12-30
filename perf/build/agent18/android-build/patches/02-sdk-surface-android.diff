@@ -1,0 +1,76 @@
+diff --git a/rexglue-sdk/include/rex/ui/surface_android.h b/rexglue-sdk/include/rex/ui/surface_android.h
+new file mode 100644
+index 0000000..fd18e37
+--- /dev/null
++++ b/rexglue-sdk/include/rex/ui/surface_android.h
+@@ -0,0 +1,42 @@
++#pragma once
++/**
++ * @file        rex/ui/surface_android.h
++ * @brief       ANativeWindow surface (Android port; header-only).
++ */
++
++#include <cstdint>
++
++#include <android/native_window.h>
++
++#include <rex/ui/surface.h>
++
++namespace rex {
++namespace ui {
++
++class AndroidNativeWindowSurface final : public Surface {
++ public:
++  explicit AndroidNativeWindowSurface(ANativeWindow* window) : window_(window) {}
++  TypeIndex GetType() const override { return kTypeIndex_AndroidNativeWindow; }
++  ANativeWindow* window() const { return window_; }
++
++ protected:
++  bool GetSizeImpl(uint32_t& width_out, uint32_t& height_out) const override {
++    if (!window_) {
++      return false;
++    }
++    int32_t width = ANativeWindow_getWidth(window_);
++    int32_t height = ANativeWindow_getHeight(window_);
++    if (width <= 0 || height <= 0) {
++      return false;
++    }
++    width_out = uint32_t(width);
++    height_out = uint32_t(height);
++    return true;
++  }
++
++ private:
++  ANativeWindow* window_;
++};
++
++}  // namespace ui
++}  // namespace rex
+diff --git a/rexglue-sdk/src/ui/window_sdl.cpp b/rexglue-sdk/src/ui/window_sdl.cpp
+index f08c701..6e04296 100644
+--- a/rexglue-sdk/src/ui/window_sdl.cpp
++++ b/rexglue-sdk/src/ui/window_sdl.cpp
+@@ -35,6 +35,8 @@
+ #include <SDL3/SDL_metal.h>
+ 
+ #include <rex/ui/surface_mac.h>
++#elif REX_PLATFORM_ANDROID
++#include <rex/ui/surface_android.h>
+ #else
+ #include <X11/Xlib-xcb.h>
+ #include <rex/ui/surface_gnulinux.h>
+@@ -408,6 +410,14 @@ std::unique_ptr<Surface> WindowSDL::CreateSurfaceImpl(Surface::TypeFlags allowed
+       SDL_Metal_DestroyView(metal_view);
+     }
+   }
++#elif REX_PLATFORM_ANDROID
++  if (allowed_types & Surface::kTypeFlag_AndroidNativeWindow) {
++    auto* native_window = static_cast<ANativeWindow*>(SDL_GetPointerProperty(
++        SDL_GetWindowProperties(sdl_window_), SDL_PROP_WINDOW_ANDROID_WINDOW_POINTER, nullptr));
++    if (native_window) {
++      return std::make_unique<AndroidNativeWindowSurface>(native_window);
++    }
++  }
+ #else
+   SDL_PropertiesID props = SDL_GetWindowProperties(sdl_window_);
+   if (allowed_types & Surface::kTypeFlag_WaylandSurface) {

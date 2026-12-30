@@ -1,0 +1,91 @@
+﻿diff --git a/prewarm1-revb-99F2D495.py b/prewarm1.py
+index d2f8046..f09434b 100644
+--- a/prewarm1-revb-99F2D495.py
++++ b/prewarm1.py
+@@ -54,6 +54,9 @@
+ #    it by design (logs "seed <fp> != build fp <fp>"). M3's kit copies it into the run dir per run (D10).
+ #  8 end: repo HEAD/status/5 file hashes unchanged (nothing is ever written to the repo, so there is nothing to
+ #    revert; this proves it), watched-dir listing unchanged (except the 3 output names), pins unchanged; record.
++#    rev c: the repo-state git calls run with --no-optional-locks / GIT_OPTIONAL_LOCKS=0 (read-only, no index
++#    refresh); RB-N1: if the run stops early, the end checks still run (and are logged) in finally, before the
++#    VERDICT FAIL line; they can never turn a FAIL into a PASS.
+ # HARD RULES: every write asserted under build/agent2/prewarm1, build/agent2/prewarm1-bin, build/agent2/prewarm1-seed;
+ # never writes bin-native / LATEST-* / the repo / snap1 / snap1-on / final2 / binwork / native6pack-bin; TMP/TEMP
+ # inside the work dir; Idle priority; jobs <= 2; HOLD file refuses a start (recompile/relink also honour it).
+@@ -309,8 +312,11 @@ def game_running():
+ 
+ 
+ def git(*args):
+-    r = subprocess.run(['git', '-c', 'core.autocrlf=false', '-C', REPO] + list(args), capture_output=True, text=True,
+-                       creationflags=NOWIN)
++    # rev c: read-only git; --no-optional-locks + GIT_OPTIONAL_LOCKS=0 stop `git status` refreshing the index
++    # (index.lock create/rename bumped the DimensionsRecomp\.git mtime: run 20261126-153753's side-effects FAIL)
++    r = subprocess.run(['git', '--no-optional-locks', '-c', 'core.autocrlf=false', '-C', REPO] + list(args),
++                       capture_output=True, text=True, creationflags=NOWIN,
++                       env=dict(os.environ, GIT_OPTIONAL_LOCKS='0'))
+     return r.returncode, r.stdout.strip()
+ 
+ 
+@@ -538,7 +544,23 @@ def do_build(a, stamp, plan_only):
+             return 1
+     before = listing(WATCH)
+     log('watched dirs: %d top-level entries recorded over %d dirs' % (len(before), len(WATCH)))
++    ended = []
+ 
++    def end_checks():  # 8. end checks; run once (success path, or in finally after an early stop: RB-N1)
++        ended.append(1)
++        rs1 = repo_state()
++        gate('repo unchanged (HEAD, status --porcelain, 5 diff-target files)', rs1 == rs0)
++        after = listing(WATCH)
++        diff = sorted(set(before) ^ set(after))
++        with open(wr(os.path.join(wk, 'side-effects.txt')), 'w', encoding='utf-8') as f:
++            f.write('\n'.join(('< ' if y in before else '> ') + y for y in diff) + '\n' if diff else
++                    'none: the top level of all %d watched dirs is unchanged\n' % len(WATCH))
++        gate('side effects: top level of all %d watched dirs unchanged (prewarm1, -bin, -seed ignored)' % len(WATCH),
++             not diff)
++        bad_after = check_pins(full=True)
++        gate('pins unchanged at the end (%d bad)' % bad_after, not bad_after)
++
++    failed = []
+     steps = {}
+     for v in (['ctl', 'on'] if a.ctl else ['on']):
+         o = os.path.join(wk, v)
+@@ -749,17 +771,7 @@ def do_build(a, stamp, plan_only):
+                     '# NOT part of prewarm1-bin: M3\'s kit copies it into the run dir per run (D10)\n' % (seed_fp,
+                                                                                                      x['fp_new']))
+         # 8. end checks
+-        rs1 = repo_state()
+-        gate('repo unchanged (HEAD, status --porcelain, 5 diff-target files)', rs1 == rs0)
+-        after = listing(WATCH)
+-        diff = sorted(set(before) ^ set(after))
+-        with open(wr(os.path.join(wk, 'side-effects.txt')), 'w', encoding='utf-8') as f:
+-            f.write('\n'.join(('< ' if y in before else '> ') + y for y in diff) + '\n' if diff else
+-                    'none: the top level of all %d watched dirs is unchanged\n' % len(WATCH))
+-        gate('side effects: top level of all %d watched dirs unchanged (prewarm1, -bin, -seed ignored)' % len(WATCH),
+-             not diff)
+-        bad_after = check_pins(full=True)
+-        gate('pins unchanged at the end (%d bad)' % bad_after, not bad_after)
++        end_checks()
+         if not all(ok for _, ok in gates):
+             raise RuntimeError('end check(s) failed: %s' % ', '.join(n for n, ok in gates if not ok))
+         mf = os.path.join(OUT_BIN, 'MANIFEST.txt')
+@@ -782,10 +794,18 @@ def do_build(a, stamp, plan_only):
+         return 0
+     except Exception as ex:  # noqa: BLE001
+         log('FAIL %s' % ex)
+-        log('VERDICT FAIL (wall %.1f s)' % (time.time() - t_all))
++        failed.append(1)
+         return 1
+     finally:
+         os.environ['TMP'], os.environ['TEMP'] = otmp[0] or '', otmp[1] or ''
++        if not plan_only and not ended:
++            log('=== end checks (finally: the run stopped early; RB-N1)')
++            try:
++                end_checks()
++            except Exception as ex2:  # noqa: BLE001
++                log('FAIL end checks raised: %s' % ex2)
++        if failed:
++            log('VERDICT FAIL (wall %.1f s)' % (time.time() - t_all))
+ 
+ 
+ def deps_gates(gate, deps_sets, ov, gen_on):

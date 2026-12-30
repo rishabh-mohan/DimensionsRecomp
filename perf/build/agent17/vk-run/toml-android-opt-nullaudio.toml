@@ -1,0 +1,74 @@
+# toml-android-opt-nullaudio.toml = toml-android-opt.toml + audio_null_driver (patch 06, vk-bin-null only). M17
+# M17 phase 3, arm ANDROID-OPT: toml-android-b.toml (plan section 6 + framerate_limit 30 + sparse off + soft_lifetime 25)
+# on ..\vk-bin-opt (patches\01-05), with the opt cvars set explicitly. run-game.ps1 sets user_data_root.
+
+# Paths
+game_data_root = '<workspace>\game\disc'
+update_data_root = '<workspace>\game\tu23'
+user_data_root = '<workspace>\game\user'
+hid_mappings_file = '<workspace>\DimensionsRecomp\rexlego\res\gamecontrollerdb.txt'
+
+updates_check = false
+toypad_emulation = true
+license_mask = 4294967295
+
+# Backend
+gpu_plugin = 'xenos'
+gpu_backend = 'vulkan'
+vulkan_sparse_shared_memory = false
+
+# Pacing: 30 fps cap
+fullscreen = false
+vsync = false
+framerate_limit = 30
+frame_rate = '30'
+vulkan_allow_present_mode_mailbox = false
+
+# Render targets
+resolution_scale = 1
+draw_resolution_scale_x = 1
+draw_resolution_scale_y = 1
+native_2x_msaa = true
+gamma_render_target_as_unorm16 = false
+render_target_path_vulkan = ''
+
+# Texture cache (tighter budget)
+texture_cache_memory_limit_render_to_texture = 24
+texture_cache_memory_limit_soft = 160
+texture_cache_memory_limit_hard = 320
+texture_cache_memory_limit_soft_lifetime = 25
+anisotropic_override = 2
+depth_of_field = false
+
+# Presenter
+present_effect = 'bilinear'
+present_max_output_height = 720
+present_dither = false
+swap_post_effect = 'none'
+
+# Readback
+readback_resolve = 'fast'
+readback_resolve_half_pixel_offset = true
+readback_memexport_fast = false
+vulkan_readback_memexport = true
+vulkan_readback_resolve = true
+
+# Compatibility
+clear_memory_page_state = false
+gpu_allow_invalid_fetch_constants = true
+invalid_function_nonfatal = true
+execute_unclipped_draw_vs_on_cpu = true
+primitive_processor_cache_min_indices = 4096
+non_seamless_cube_map = true
+native_scene_diagnostics = false
+
+# Opt build only (build\agent17\patches\01-05); use this file with vk-bin-opt only
+vulkan_vma_large_heap_block_size_mb = 32   # 02: VMA block 256 -> 32 MiB (less slack)
+upload_buffer_pool_trim_age = 300          # 03: free spare upload/uniform/index pool pages idle 300 submissions
+vulkan_readback_buffer_align_kb = 1024     # 04: readback buffers >= 4 MiB aligned to 1 MiB, not 16 MiB
+vulkan_readback_eviction_frames = 30       # 04: free idle readback buffers after 30 frames (default 60)
+vulkan_log_memory_stats = true             # 05: per-category Vulkan memory log (diagnostic)
+vulkan_log_memory_stats_interval = 300     # 05: every 300 presents (~10 s at 30 fps)
+
+# Null audio (build\agent17\patches\06): M18 patch 20 NullAudioDriver instead of SDL output; vk-bin-null only
+audio_null_driver = true
