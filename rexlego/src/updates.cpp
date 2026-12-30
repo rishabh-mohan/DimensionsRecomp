@@ -195,7 +195,11 @@ void RelocateMovedInstall(rex::PathConfig& paths) {
     if (value.size() < old_root.size()) {
       return false;
     }
+#ifdef _WIN32
     if (_wcsnicmp(value.c_str(), old_root.c_str(), old_root.size()) != 0) {
+#else
+    if (wcsncasecmp(value.c_str(), old_root.c_str(), old_root.size()) != 0) {
+#endif
       return false;
     }
     return value.size() == old_root.size() || value[old_root.size()] == L'\\' ||

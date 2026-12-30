@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <charconv>
+#include "compat_from_chars.h"
 #include <cmath>
 #include <stdexcept>
 
@@ -208,7 +209,7 @@ NormalizedValue AdjustSettingValue(std::string_view key, std::string_view value,
     if (p.ec != std::errc{} || p.ptr != value.data() + value.size())
       return {false, {}, "Invalid current setting value"};
   }
-  auto parsed = std::from_chars(value.data(), value.data() + value.size(), number);
+  auto parsed = lego_from_chars(value.data(), value.data() + value.size(), number);
   if (parsed.ec != std::errc{} || parsed.ptr != value.data() + value.size() || !std::isfinite(number))
     return {false, {}, "Invalid current setting value"};
   if (key == "native_resolution_scale") {

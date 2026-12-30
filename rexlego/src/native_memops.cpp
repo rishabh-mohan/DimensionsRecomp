@@ -28,7 +28,7 @@ const Mode g_mode = ReadMode();
 
 constexpr u32 kPhysicalWindow = 0xE0000000u;
 
-u8* Host(u8* base, u32 address) { return base + address + (address >= kPhysicalWindow ? 0x1000u : 0u); }
+u8* Host(u8* base, u32 address) { return base + address + REX_PHYS_HOST_OFFSET(address); }
 
 // One host mapping for the whole range, no wrap, and clear of the MMIO aperture.
 bool PlainRange(u32 address, u32 size) {

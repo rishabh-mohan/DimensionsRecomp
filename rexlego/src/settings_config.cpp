@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <atomic>
 #include <charconv>
+#include "compat_from_chars.h"
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -66,7 +67,7 @@ void Insert(toml::table& table, const ConfigChange& change) {
     }
     case ConfigType::kFloat: {
       double number{};
-      auto result = std::from_chars(value.data(), value.data() + value.size(), number);
+      auto result = lego_from_chars(value.data(), value.data() + value.size(), number);
       if (result.ec != std::errc{} || result.ptr != value.data() + value.size() || !std::isfinite(number))
         throw std::runtime_error("Invalid floating point value: " + change.key);
       table.insert_or_assign(change.key, number);

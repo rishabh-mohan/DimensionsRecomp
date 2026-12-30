@@ -5,7 +5,9 @@
 cmake_minimum_required(VERSION 3.25)
 # RC compiles res/legodimensions.rc, which carries the executable's icon.
 # Enabled on Windows only; the .rc is left out of the sources elsewhere.
-if(WIN32)
+# Android port: WIN32 still reflects the Windows host before project() runs
+# the NDK toolchain, so key off ANDROID_ABI as well.
+if(WIN32 AND NOT ANDROID_ABI)
     project(legodimensions LANGUAGES CXX RC)
 else()
     project(legodimensions LANGUAGES CXX)
@@ -875,6 +877,14 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU"
             target_compile_options(legodimensions_recomp PRIVATE
                 -march=${LEGODIMENSIONS_X86_BASELINE})
         endif()
+    endif()
+elseif(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU"
+       AND CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|arm64|ARM64")
+    # Android/arm64 port: same -O3 for the recompiled code; no -march here
+    # (the SDK sets the aarch64 baseline).
+    if(TARGET legodimensions_recomp)
+        target_compile_options(legodimensions_recomp PRIVATE
+            $<$<CONFIG:RelWithDebInfo,Release>:-O3>)
     endif()
 endif()
 

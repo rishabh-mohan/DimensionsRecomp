@@ -2,6 +2,7 @@
 #include <rex/hook.h>
 
 #include <atomic>
+#include <rex/atomic_ref.h>
 #include <cstdlib>
 #include <cstring>
 
@@ -34,7 +35,7 @@ void SetCr0(PPCContext& ctx) {
 
 void Add(PPCContext& ctx, u8* base, u32 delta) {
   auto* p = reinterpret_cast<u32*>(REX_RAW_ADDR(ctx.r3.u32));
-  std::atomic_ref<u32> word(*p);
+  rex::atomic_ref<u32> word(*p);
   u32 raw = word.load(std::memory_order_relaxed);
   for (;;) {
     const u32 next = __builtin_bswap32(__builtin_bswap32(raw) + delta);
@@ -46,7 +47,7 @@ void Add(PPCContext& ctx, u8* base, u32 delta) {
     }
   }
 }
-static_assert(std::atomic_ref<u32>::is_always_lock_free);
+static_assert(rex::atomic_ref<u32>::is_always_lock_free);
 }
 
 REX_HOOK_RAW(sub_82A2A160) {
@@ -62,7 +63,7 @@ REX_HOOK_RAW(sub_82A2A138) {
 REX_HOOK_RAW(sub_82A2A0E8) {
   if (!Enabled()) { __imp__sub_82A2A0E8(ctx, base); return; }
   auto* p = reinterpret_cast<u32*>(REX_RAW_ADDR(ctx.r3.u32));
-  std::atomic_ref<u32> word(*p);
+  rex::atomic_ref<u32> word(*p);
   u32 raw = __builtin_bswap32(ctx.r4.u32);
   const bool exchanged = word.compare_exchange_strong(
       raw, __builtin_bswap32(ctx.r5.u32), std::memory_order_seq_cst);

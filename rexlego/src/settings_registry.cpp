@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <charconv>
+#include "compat_from_chars.h"
 #include <cmath>
 #include <cstdlib>
 #include <stdexcept>
@@ -69,7 +70,7 @@ NormalizedValue Canonical(const SettingSpec& spec, std::string_view value, bool 
     }
     case ConfigType::kFloat: {
       double number{};
-      auto result = std::from_chars(value.data(), value.data() + value.size(), number);
+      auto result = lego_from_chars(value.data(), value.data() + value.size(), number);
       if (result.ec != std::errc{} || result.ptr != value.data() + value.size() || !std::isfinite(number)) return invalid();
       if (validate && (number < spec.minimum || number > spec.maximum)) return invalid();
       // SDK double getters use six decimals. Use the same precision for
